@@ -53,7 +53,7 @@ export function useFeed(){
     }
     highest=Math.max(highest,r.events[0]?.key||0)
     last=Date.now()
-    set({online,boot,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
+    set({online,boot,activity:online?r.activity:null,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
    }catch{
     if(stop)return
     clear();last=0;rev=-1;highest=0;inventory=null;filter('')

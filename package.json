@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-insight",
-  "version": "0.4.9",
+  "version": "0.4.10",
   "type": "module",
   "description": "智能体洞察 · 文件、工具和模型请求的实时关系",
   "exports": {
@@ -22,6 +22,7 @@
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "bridge/index.js",
+    "bridge/activity.js",
     "monitor/catalog.cjs",
     "monitor/server.cjs",
     "monitor/verify-host.cjs",

@@ -1,5 +1,5 @@
 import React,{useLayoutEffect,useRef} from 'react'
-import {IconX,IconChevronRight,IconStar,IconStarFilled,IconFileCheck,IconCloud,IconPlugConnected,IconDeviceDesktop,IconCheck,IconMessageCircle} from '@tabler/icons-react'
+import {IconUsers,IconTerminal2,IconX,IconChevronRight,IconStar,IconStarFilled,IconFileCheck,IconCloud,IconPlugConnected,IconDeviceDesktop,IconCheck,IconMessageCircle} from '@tabler/icons-react'
 import {channels} from './startup.js'
 import {names} from './services.js'
 import {scenarios} from './demos.js'
@@ -20,7 +20,7 @@ export function Modal({title,children,close}){
  </dialog>
 }
 export function ChooseDemo({close,start}){
- const icons={cycle:IconMessageCircle,file:IconFileCheck,model:IconCloud,mcp:IconPlugConnected,desktop:IconDeviceDesktop}
+ const icons={team:IconUsers,background:IconTerminal2,cycle:IconMessageCircle,file:IconFileCheck,model:IconCloud,mcp:IconPlugConnected,desktop:IconDeviceDesktop}
  return <Modal title="运行演示" close={close}>
   {Object.entries(scenarios).map(([k,[title,kind,text]])=>{
     const Icon=icons[k]

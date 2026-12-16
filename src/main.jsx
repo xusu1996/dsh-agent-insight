@@ -10,3 +10,4 @@ import './explorer.css'
 
 import './activity.css'
 import './choice.css'
+import './cooperation.css'

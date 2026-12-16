@@ -1,0 +1,174 @@
+main[data-study]{--jade:#108451;--tide:#007f85;--travel:#179562}
+[data-study] .branch.web,[data-study] .partner.web,[data-study] [data-id=web],[data-study] .card.web{--travel:var(--tide)}
+[data-study] .branch.shell,[data-study] .partner.shell,[data-study] [data-id=shell],[data-study] .card.shell{--travel:var(--jade)}
+[data-study] .body{isolation:isolate}
+[data-study] .map .wires g{opacity:.73}
+[data-study] .chip{border-color:#8aba9e;box-shadow:0 0 0 10px #f1f8f3,0 0 0 11px #b3cfc0,0 4px 18px #1a513b16;gap:3px}
+[data-study] .chip img{width:49px;height:49px}
+[data-study] .mainAgent{font-size:19px;font-weight:670;letter-spacing:.15px}
+[data-study] .chip .phase{font-weight:550;color:#0f7844;font-size:14px}
+[data-study] .chipMeta{margin-top:8px;gap:6px;font-size:12px}
+[data-study] .chipMeta i{height:10px;width:1px;background:#d6e0d9}
+[data-shell=unknown] .chip{border-color:#c8d1cc;box-shadow:0 0 0 10px #fff9,0 0 0 11px #dce4df}
+[data-shell=unknown] .chip .phase{color:#8a600f}
+main .partner.control{
+ position:absolute;right:auto;pointer-events:auto;cursor:pointer;
+ width:104px;height:53px;justify-content:center;z-index:1;
+ transition:opacity .23s ease
+}
+.partner.control:hover{background:none}
+.partner .portrait{position:relative;display:grid;place-items:center;border-radius:50%;height:53px;width:53px;
+ --inkbot:var(--travel);background:var(--inkbot);color:white;
+ box-shadow:0 0 0 3px #fff,0 0 0 4.5px color-mix(in srgb,var(--inkbot) 55%,white),0 3px 10px #11482a23}
+.partner .portrait svg{width:36px;height:36px}
+.partner b{position:absolute;top:calc(100% + 10px);font-size:16px;font-weight:610;color:color-mix(in srgb,var(--travel) 69%,#142321);line-height:1.2}
+.partner:is(:hover,[aria-pressed=true]) .portrait{outline:2px solid var(--inkbot);outline-offset:6px}
+.partner.done .portrait{--inkbot:#788e84}
+.partner.done b{color:#617568}
+.partner:is(.done,.failed) i{position:absolute;display:grid;place-items:center;right:-5px;bottom:-2px;width:21px;height:21px;background:#158155;color:#fff;border:2px solid white;border-radius:50%}
+.partner:is(.done,.failed) i svg{height:14px;width:14px;stroke-width:3.2}
+.partner.work .portrait:before,.partner.return .portrait:before,.partner.send .portrait:before{
+ content:'';position:absolute;inset:-6px;border-radius:inherit;border:3px solid var(--travel);
+ animation:resonate 2.1s ease-out infinite
+}
+@keyframes resonate{0%{opacity:.52;transform:scale(.96)}90%,100%{opacity:0;transform:scale(1.27)}}
+main[data-web=work] [data-id=web] .graphic,
+main[data-search=yes] .web [data-key="网页搜索"] .logo,
+main[data-shell=work] :is([data-id=shell] .graphic,.shell [data-key="bash"] .logo){
+ outline:2px solid var(--travel);outline-offset:1px;
+ background:color-mix(in srgb,var(--travel) 7%,white);color:var(--travel);
+ animation:stillWorking 1.85s ease-in-out infinite
+}
+@keyframes stillWorking{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--travel) 8%,transparent)}
+ 50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--travel) 19%,transparent),0 0 14px 5px color-mix(in srgb,var(--travel) 14%,transparent)}}
+main[data-web=work] [data-id=web] .label,main[data-shell=work] [data-id=shell] .label{color:var(--travel);font-weight:650}
+.studyStream{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+.studyStream .branch{transition:opacity .23s ease}
+.studyStream path{fill:none;stroke:var(--travel);stroke-linecap:round;stroke-linejoin:round}
+.studyStream .quiet{stroke-width:1.45px;stroke-dasharray:3 5;stroke:#9cb0a4;opacity:.77}
+.studyStream :is(.work,.send,.return) .quiet{opacity:0}
+.studyStream .underlay{stroke-width:5.4;opacity:.105}
+.studyStream .thread{stroke-width:2.5;stroke-dasharray:5 7;animation:activityFlow .76s linear infinite}
+@keyframes activityFlow{to{stroke-dashoffset:-24}}
+.studyStream :is(.return,.send) .thread{stroke-width:2;stroke-dasharray:3 6;animation:none;opacity:.73}
+.studyStream .glint{stroke-width:7.5;stroke-dasharray:.1 105;animation:handoff 1.1s ease-in-out both}
+.studyStream .glint.aura{stroke-width:16}
+@keyframes handoff{0%{stroke-dashoffset:0;opacity:0}9%{opacity:1}88%{opacity:1}100%{stroke-dashoffset:-99;opacity:0}}
+.studyStream .glint.aura{stroke:color-mix(in srgb,var(--travel) 24%,transparent)}
+.branch.dimmed,main .partner.dimmed{opacity:.23}
+[data-study] .anchor,[data-study] .card,[data-study] .node{transition:opacity .22s}
+main[data-study] .anchor:not(:hover):not(:focus-within):not(:has([data-id=web],[data-id=shell])){opacity:.76}
+main[data-study] .anchor .coreNode:not(.starred) .graphic{animation-name:softBlue}
+@keyframes softBlue{0%,100%{box-shadow:0 0 0 3px #467df517}50%{box-shadow:0 0 0 6px #316afa30,0 0 14px 3px #2d60ee28}}
+main[data-frozen=yes] :is(.studyStream path,.partner .portrait:before,.graphic,.logo){animation-play-state:paused!important}
+.studyPick,.steps,.quitStudy{display:flex;align-items:center;flex-shrink:0;font-size:13px}
+.studyPick{border:1px solid #dce5df;border-radius:10px;padding:3px;gap:2px}
+.studyPick button{gap:5px;color:#53675b;font-weight:530;height:31px;padding:0 11px;border-radius:7px}
+.studyPick [aria-pressed=true]{background:#e1f1e6;color:#136b43;font-weight:620}
+.studyPick svg,.quitStudy svg{width:16px;height:16px}
+.steps{gap:4px;margin-inline:auto;color:#607268}
+.steps>svg{width:13px;height:13px;color:#aab8ae}
+.steps button{padding:6px 7px;font-weight:500}
+.steps button[aria-current]{color:#0f7041;background:#eaf5ee;font-weight:620}
+.steps .advanceStudy{width:31px;height:31px;padding:0;border:1px solid #d4e2d8;color:#126c41;margin-right:6px;border-radius:50%}
+.advanceStudy svg{width:14px;height:14px}
+.quitStudy{flex-shrink:0;gap:4px;color:#52665a;height:34px;padding:0 9px;border:1px solid var(--line);font-weight:500}
+@media(min-width:851px) and (min-height:626px){
+ [data-simulation] aside.extended{display:grid;grid-template-rows:1fr 1fr 1.04fr 1fr 1fr;gap:8px}
+ [data-simulation] aside.extended .card{min-height:0;padding:5px 10px;border-radius:17px}
+ [data-simulation] aside.extended .resourceHead{padding:1px 4px;font-size:14px}
+ [data-simulation] aside.extended .brands{overflow:auto;padding:3px 0}
+ [data-simulation] aside.extended .brands button{gap:2px;min-height:0;padding:1px}
+ [data-simulation] aside.extended .brands button small{line-height:14px}
+ [data-simulation] aside.extended .llm .brands button{gap:0 9px;padding-left:4px}
+ [data-simulation] aside.extended .card:not(.llm) .brands button{flex-basis:50%;max-width:50%}
+}
+@media(min-width:851px) and (max-height:819px){
+ [data-simulation] aside.extended .card:not(.llm) .brands button small{display:none}
+ [data-simulation] aside.extended .card{padding-block:4px}
+ [data-simulation] aside.extended .card h2{padding:0}
+}
+@media(max-width:1100px){
+ main[data-study] footer{gap:8px}
+ .steps{gap:1px}.steps button{padding:6px 4px}.studyPick button{padding:0 7px}
+ .studyPick button,.steps button,.quitStudy{font-size:12px}
+}
+@media(max-width:900px){.quitStudy span{display:none}.studyPick svg{display:none}}
+@media(max-width:762px){
+ main[data-study] footer{display:grid;grid-template-columns:1fr auto;gap:3px;height:auto;padding-block:5px}
+ .steps{grid-area:2/1/3/3;justify-content:center}
+ .studyPick{width:max-content}.steps>svg{width:9px}
+ .steps button{font-size:11px;padding:5px 3px}.quitStudy span{display:inline}
+}
+@media(max-width:455px){.steps{gap:1px}.steps>svg{width:6px}.steps button{font-size:10px;padding:4px 1px}.steps .advanceStudy{margin-right:1px;width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){
+ main[data-study] * ,main[data-study] *:before{animation:none!important;transition:none!important}
+ .studyStream .glint{stroke-dashoffset:-64}
+}
+/* A broad moving highlight is the sustained activity signal. A single
+   bright dot is reserved for dispatch or a result coming back. */
+.studyStream .crest{stroke-width:4.4;stroke:var(--travel);stroke-dasharray:12 228;animation:sweep 2.35s linear infinite;
+ animation-delay:calc(-2.35s + var(--lane) * .68s)}
+.studyStream .shell .crest{animation-delay:calc(-1.94s + var(--lane) * .68s)}
+@keyframes sweep{0%{stroke-dashoffset:12;opacity:0}5%,41%{opacity:.95}48%,100%{stroke-dashoffset:-101;opacity:0}}
+@media(prefers-reduced-motion:reduce){.studyStream .crest{display:none}}
+main[data-closeup=true] .anchor:not([data-side=R]){display:none}
+main[data-closeup=true] .legend{display:none}
+main[data-study] .partner.work .portrait:before{animation-duration:2.4s}
+main[data-study] .partner.shell.work .portrait:before{animation-delay:-.88s}
+main[data-study] .card.shell .brands button,main[data-study] .card.web .brands button{align-self:center}
+@media(min-width:851px) and (min-height:626px) and (max-height:738px){
+ [data-simulation] aside.extended .card .resourceHead{font-size:13px;height:20px}
+ [data-simulation] aside.extended .card .brands .logo{height:28px;width:28px}
+ [data-simulation] aside.extended .card .brands button{flex-direction:row;gap:8px;justify-content:center}
+ [data-simulation] aside.extended .brands button>span:nth-child(2){font-size:11.5px}
+ [data-simulation] aside.extended .card.llm .brands button:has(.logo){grid-template-columns:30px minmax(0,1fr);column-gap:6px;row-gap:0}
+ [data-simulation] aside.extended .card .brands .logo img{width:24px;height:24px}
+}
+@media(max-width:850px){
+ [data-simulation] aside.extended .card,[data-simulation] aside.extended .card.llm{flex:1 0 max(130px,19%)}
+ [data-simulation] aside.extended .card.llm .brands button:has(.logo){max-width:100%;flex-basis:100%}
+ [data-simulation] aside.extended .card.llm .brands button>span:nth-child(2){font-size:11px}
+ [data-simulation] .body .card .brands .logo{width:29px;height:29px}
+ [data-simulation] .body .card h2 button small{display:none}
+}
+@media(max-width:600px){
+ [data-simulation] aside.extended .card.web,[data-simulation] aside.extended .card.shell{order:-1}
+ [data-simulation] aside.extended .card{min-width:112px}
+}
+/* In the narrow chat inspector the two active branches read top to bottom.
+   Panorama always preserves the standard navigation and full arrangement. */
+[data-portrait=true] .viewport.feather{mask-image:none!important}
+[data-portrait=true] .anchor:not(:has([data-id=web],[data-id=shell])),
+[data-portrait=true][data-study=background] .anchor:has([data-id=web]){display:none}
+[data-portrait=true] .chip{
+ width:224px;height:96px;left:-112px;top:-48px;
+ display:grid;grid-template-columns:54px 1fr;grid-template-rows:25px 24px 19px;
+ gap:0 9px;padding:13px 12px;align-items:center;justify-items:start
+}
+[data-portrait=true] .chip .pins{width:248px;height:118px;top:-12px;left:-13px}
+[data-portrait=true] .chip img{grid-row:1/4;width:54px;height:54px}
+[data-portrait=true] .chip .mainAgent{font-size:19px}
+[data-portrait=true] .chip .phase{font-size:15px}
+[data-portrait=true] .chip .chipMeta{margin:0;font-size:12px;gap:2px}
+[data-portrait=true] .chip .chipMeta i,[data-portrait=true] .chip .chipMeta span{display:none}
+[data-portrait=true] .partner{top:110.5px!important}
+[data-portrait=true] .partner{left:-140px!important}
+[data-portrait=true] .partner + .partner{left:36px!important}
+[data-portrait=true] .partner b{font-size:18px}
+[data-portrait=true] .anchor:has([data-id=web]){left:-88px!important;top:268px!important}
+[data-portrait=true] .anchor:has([data-id=shell]){left:88px!important;top:268px!important}
+[data-portrait=true][data-study=background] .anchor:has([data-id=shell]){left:0!important;top:248px!important}
+[data-portrait=true] .anchor .label{font-size:17px;margin-top:5px}
+[data-portrait=true] .control.bottom{bottom:9px}
+[data-portrait=true][data-simulation] aside.extended .card{flex-basis:calc(50% - 4px)}
+[data-portrait=true] .chip .chipMeta{font-variant-numeric:tabular-nums}
+[data-portrait=true] .map{transition:none!important}
+
+.partner.failed i{background:#a34f37}
+.partner.failed .portrait{--inkbot:#906657}
+.partner.failed b{color:#8c4737}
+main[data-study] .node[data-working=true] .graphic{outline:2px solid var(--jade);animation:stillWorking 1.85s ease-in-out infinite}
+main[data-study] .chip .insidePath{width:72px;height:3px;background:repeating-linear-gradient(90deg,#17854b 0 6px,transparent 6px 12px);animation:insideMotion .8s linear infinite}
+@keyframes insideMotion{to{background-position:24px}}
+@media(prefers-reduced-motion:reduce){main[data-study] .chip .insidePath{animation:none}}

@@ -2,7 +2,7 @@
 // its entire visible subtree. Connectors stay in the gaps between depth levels.
 export const direction={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]}
 const chip={x:0,y:0,w:262,h:184}
-export function layout(g){
+export function layout(g,partners=0){
   const items=[],edges=[],index={}
   function visible(keys,vertical,pid=null,via=[]){
     return keys.flatMap(id=>{
@@ -49,14 +49,14 @@ export function layout(g){
   const sideSpace=Math.max(...['L','R'].map(side=>visible(g.roots[side],false).reduce((v,t)=>v+t.span,0)))
   const wide=sideSpace>=4*91&&upper.length<=3&&span<660
   const offset=wide?Math.max(258,Math.ceil(span/2)+94):250
-  plant('L',offset);plant('R',offset)
+  plant('L',offset);plant('R',partners?Math.max(411,offset):offset)
   // Keep the vertical bus outside the footprint of both lateral branches,
   // including their labels. Only move it when a new branch reaches that corner.
   const lateral=items.slice()
   const elbows=edges.filter(e=>!e.root).map(e=>e.points.slice(1,3))
   for(const side of ['U','D']){
     const sign=direction[side][1]
-    let base=169
+    let base=partners?Math.max(204,(partners-1)*56+124):169
     const roots=visible(g.roots[side],true)
     function reserve(trees,center,depth){
       let pos=center-trees.reduce((acc,t)=>acc+t.span,0)/2
@@ -80,6 +80,7 @@ export function layout(g){
     plant(side,base)
   }
   const all=[...items,chip]
+  if(partners)all.push({x:263,y:-10,w:110,h:Math.max(113,(partners-1)*(partners===2?182:112)+110)})
   const minX=Math.min(...all.map(b=>b.x-b.w/2)),maxX=Math.max(...all.map(b=>b.x+b.w/2))
   const minY=Math.min(...all.map(b=>b.y-b.h/2)),maxY=Math.max(...all.map(b=>b.y+b.h/2))
   // Focus keeps the compact row in frame. Large expanded trees can still

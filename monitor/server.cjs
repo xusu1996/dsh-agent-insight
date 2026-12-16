@@ -72,6 +72,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
   ].map(r=>({...r,dir:true}))
   const permitted=new Set([archive,...roots.map(r=>r.path)])
   const events=[],samples=[],watchers=new Map(),icons=new Map(),clients=new Set(),pendingNames=new Map()
+  let activity=null
   let serial=0,last,boot=Date.now(),bridge=null,inventory=null,rev=0,checking=false,lastSeen=0,closed=false,failed=!build
   let viewerUntil=0
   function notice(e){
@@ -130,7 +131,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
   }
   const interval=setInterval(()=>{
     if(embedded&&viewerUntil&&Date.now()>viewerUntil){
-      events.length=0;viewerUntil=0;boot=Date.now()
+      events.length=0;activity=null;viewerUntil=0;boot=Date.now()
       permitted.clear();for(const r of roots)permitted.add(r.path)
       permitted.add(archive)
       process.send?.({type:'idle'})
@@ -154,8 +155,10 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
     bridge=inventory=null
   }
   function receive(msg){
-            if(msg?.kind==='hello'){bridge={pid:msg.pid};notice({type:'host/on'})}
-            else if(bridge&&msg?.kind==='inventory'&&Array.isArray(msg.plugins)){
+            if(msg?.kind==='hello'){activity=null;bridge={pid:msg.pid};notice({type:'host/on'})}
+            else if(embedded&&viewerUntil&&bridge&&msg?.kind==='activity'){
+              if(Array.isArray(msg.shell)&&Array.isArray(msg.children))activity=msg
+            }else if(bridge&&msg?.kind==='inventory'&&Array.isArray(msg.plugins)){
               // Inventory arrives on the isolated observer's pipe every four seconds.
               const extensions=desktopExtensions()
               if(extensions)msg={...msg,extensions}
@@ -285,7 +288,9 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
       const active=(q.dirs||[]).slice(-20).filter(p=>safe(p)&&!inAsar(p)&&p!=='/')
       for(const [p,w] of watchers)if(!active.includes(p)){w.close();watchers.delete(p)}
       active.forEach(watch)
-      return {...snapshot(),...(q.rev===rev?{}:{inventory})}
+      const age=Date.now()-activity?.time
+      const current=bridge&&age>=0&&age<2200?activity:null
+      return {...snapshot(),activity:current,...(q.rev===rev?{}:{inventory})}
     }
     if(q.op==='list')return list(q.path,Number.isSafeInteger(q.skip)&&q.skip>0?q.skip:0,!!q.hidden,q.focus)
     if(q.op==='icons')return artwork(q.paths)

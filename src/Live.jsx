@@ -1,3 +1,4 @@
+import {useActivity,Partners,Stream,StudyBar} from './Cooperation.jsx'
 import {keys,readPreferences} from './preferences.js'
 import {Choice} from './Choice.jsx'
 import {lesson} from './lesson'
@@ -60,14 +61,18 @@ function Symbol({n}){
   const Icon=({js:IconFileTypeJs,ts:IconBrandTypescript,json:IconFileCode,png:IconPhoto,jpg:IconPhoto})[n.name.split('.').pop()]||IconFileText
   return <Icon size={32}/>
 }
-function Chip({appIcon,pulse,phase,version,kernel,open,stats,online}){
+function Chip({study,appIcon,pulse,phase,version,kernel,open,stats,online}){
   return <button className={'chip'+(pulse?' active':'')} aria-label="运行环境与架构洞察" onClick={open} type="button">
-    <svg viewBox="-132 -93 264 186" className="pins">{[-1,1].map(k=><g key={k}>{[-3,-2,-1,0,1,2,3].map(j=><path key={j} d={`M ${j*25} ${k*83} v${k*6} M ${k*122} ${j*19} h${k*6}`}/>)}</g>)}</svg>
+    <svg preserveAspectRatio="none" viewBox="-132 -93 264 186" className="pins">{[-1,1].map(k=><g key={k}>{[-3,-2,-1,0,1,2,3].map(j=><path key={j} d={`M ${j*25} ${k*83} v${k*6} M ${k*122} ${j*19} h${k*6}`}/>)}</g>)}</svg>
     <img src={appIcon||app} alt=""/>
-    <strong>{version?'DSH · v'+version:'DeepSeek Harness'}</strong>
+    {study?.active?<><strong className="mainAgent">主智能体</strong>
+     <span className="phase">{study.phase}</span>
+     {study.command==='work'&&study.hiddenShell&&<i className="insidePath" aria-label="命令行运行中"/>}
+     <div className="chipMeta">DSH · v{version} <i/> <span>架构洞察</span> <IconChevronRight/></div>
+    </>:<><strong>{version?'DSH · v'+version:'DeepSeek Harness'}</strong>
     <span className="phase">{phase}</span>
     <div className="pair"><span><IconStack2/>{kernel?'Cordis '+kernel:'插件框架'}</span><i className={pulse?.id==='ui'?'passing':''}/><span><IconServer/>{online?'本机 Host':'Host 待连接'}</span></div>
-    {stats&&<div className="chipMeta">{stats.total} 个已加载模块 · 架构洞察 <IconChevronRight/></div>}
+    {stats&&<div className="chipMeta">{stats.total} 个已加载模块 · 架构洞察 <IconChevronRight/></div>}</>}
   </button>
 }
 function Wires({edges,active,reverse,pulse,paused}){
@@ -151,19 +156,32 @@ export function Live(){
     const t=setTimeout(()=>step>=ticks-1?run(false):seek(step+1),teach?3300:2050)
     return()=>clearTimeout(t)
   },[test,step,playing,ticks])
-  const target=test?test.rows[step]:feed.event
+  const study=useActivity(feed,ready&&!edit&&!test,!!(panel||share))
+  const showing=study.active,simulated=study.preview&&showing
+  const target=simulated?null:test?test.rows[step]:feed.event
   const transmissionInfo=useMemo(()=>transmission(test?.rows||feed.rows,target,proof),[test,feed.rows,target,proof])
   const {info,flow,target:route,reverse:back}=transmissionInfo
   const detail=test&&!proof?{...info,label:target.phase,text:target.text}:info
   const filesKey=JSON.stringify(detail.files.map(f=>[f.key,f.path]))
   const overlay=useMemo(()=>test?{g:teach?base:proof?isolated:showcase,id:'read'}:edit?{g:base}:activity(base,detail,base.nodes[pin]),[base,test,edit,filesKey,pin])
-  const g=useMemo(()=>edit||test||!ready?overlay.g:workspaceHint(overlay.g),[overlay.g,edit,test,ready])
+  const g=useMemo(()=>{
+    if(!simulated)return edit||test||!ready?overlay.g:workspaceHint(overlay.g)
+    const sample=empty()
+    sample.roots.R=['mcp','web','llm','shell','browser']
+    for(const id of sample.roots.R)sample.nodes[id].hidden=false
+    return {...base,roots:{...base.roots,R:sample.roots.R},nodes:{...base.nodes,...sample.nodes}}
+  },[overlay.g,edit,test,ready,simulated,base])
   const registrations=useMemo(()=>new Set((!test||teach)&&feed.online?feed.inventory?.plugins?.filter(p=>p.phase==='active').map(p=>p.module):[]),[feed.inventory,feed.online,test])
   const resources=useMemo(()=>services(feed,apps,desktop),[feed.rows,feed.online,feed.inventory,feed.scope,apps,desktop])
   const stats=summarize(feed,resources,desktop)
-  const groups=test?demoGroups(demo,apps):resources
+  const groups=simulated?{...demoGroups(study.scene,apps),shell:[{name:'bash',status:'示例'}],web:[{name:'网页搜索',status:'示例'}]}:
+    test?demoGroups(demo,apps):{...resources}
+  if(showing&&!simulated&&study.hot('shell')){
+    // The matching call may already have left the 160-event buffer.
+    groups.shell=[{name:'bash',status:'运行中'},...groups.shell.filter(r=>r.name!=='bash')]
+  }
   const displayed=g.roots.R.filter(k=>!g.nodes[k].hidden&&(!test||groups[k]))
-  const scopes=[...new Set([feed.scope,...feed.rows.map(r=>r.session).reverse()].filter(Boolean))]
+  const scopes=[...new Set([feed.scope,...(feed.activity?.shell||[]).map(r=>r.owner),...(feed.activity?.children||[]).flatMap(r=>[r.parent,r.id]),...feed.rows.map(r=>r.session).reverse()].filter(Boolean))]
   const workspaces=feed.online?feed.inventory?.resources?.workspaces||[]:[]
   const reverse=back||flow==='read'||flow==='back'||!!(test&&target.inbound)
   const fileStep=flow==='read'||flow==='write'||(proof&&flow==='toTool'&&info.paths.includes('-notes'))
@@ -171,7 +189,8 @@ export function Live(){
   const terminal=fileStep?overlay.id:flow==='cu'?'browser':names[flow]?flow:chatStep?'ui':null
   const destination=terminal==='llm'?(test?groups.llm[0].key:target.model?modelKey(target.provider,target.model):null):
     terminal==='browser'?(demo==='desktop'?'Chrome':null):route?.name
-  const pulse=(test||feed.signal)&&!edit&&terminal?{id:terminal,key:target.key,service:destination,
+  const covered=showing&&(simulated||study.hot(terminal)||(study.command&&terminal==='shell')||study.branches.some(b=>b.child===target?.session&&['web','mcp','browser'].includes(terminal)))
+  const pulse=!covered&&(test||feed.signal)&&!edit&&terminal?{id:terminal,key:target.key,service:destination,
     failed:!!target.failed,at:test?demoAt:feed.signal.at,ms:test?1550:Math.max(230,feed.signal.ms-45)}:null
   const link=pulse?.service&&displayed.includes(terminal)&&!(test?[]:muted[terminal]||[]).includes(destination)
     ?{...pulse,ms:pulse.ms/2,at:pulse.at+(reverse?0:pulse.ms/2)}:null
@@ -181,7 +200,9 @@ export function Live(){
   const [busy,setBusy]=useState(false)
   const area=useRef(null),viewport=useRef(null),action=useRef(null),undo=useRef([]),redo=useRef([]),timeout=useRef(),skipped=useRef(false)
   const lock=useRef(false)
-  const boxes=useMemo(()=>layout(g),[g])
+  const partners=showing?study.branches.length:0
+  const lanes=partners+(partners%2&&study.command?1:0)
+  const boxes=useMemo(()=>layout(g,lanes),[g,lanes])
   const active=pulse?branch(g,pulse.id).filter(n=>boxes.index[n.id]).map(n=>n.id):[]
   const preview=useMemo(()=>drag?.target&&drag.target!==drag.id
     ? layout(reorder(g,drag.id,drag.target)):boxes,[g,boxes,drag?.id,drag?.target])
@@ -190,7 +211,13 @@ export function Live(){
   // In focus mode allow for the label above the first row and the edge fade.
   const frame=teach&&mode==='focus'?{...boxes.bounds,minY:boxes.bounds.minY-40}:boxes.bounds
   const auto=camera(frame,width,height,mode,edit)
-  const cam=custom||auto
+  const scale=Math.max(.12,Math.min(mode==='fit'?1.04:1.25,(width-42)/(frame.maxX-frame.minX),(height-104)/(frame.maxY-frame.minY)))
+  const tight=partners<=2&&width<580&&mode==='focus'
+  const portrait=tight&&width<498&&height>278&&(simulated||(!partners&&displayed.includes("shell"))||(partners===2&&!study.command&&study.outputs.every(t=>["web","shell"].includes(t.id))))
+  const verticalZ=Math.min(1.15,(width-20)/343,(height-80)/356)
+  const studyCam=portrait?{x:0,y:119+17/verticalZ,z:verticalZ}:tight?{x:168,y:9,z:Math.max(.17,Math.min((width-28)/630,(height-76)/301))}:{x:(frame.maxX+frame.minX)/2,y:(frame.minY+frame.maxY)/2+12/scale,z:Math.max(.12,scale*(mode==='fit'?.91:1))}
+  const zoomTeam=showing&&(partners||simulated||portrait)
+  const cam=custom||(zoomTeam?studyCam:auto)
   const sx=x=>width/2+(x-cam.x)*cam.z,sy=y=>height/2+(y-cam.y)*cam.z
   const world=(x,y)=>[(x-width/2)/cam.z+cam.x,(y-height/2)/cam.z+cam.y]
   const pt=e=>{const r=area.current.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -203,7 +230,7 @@ export function Live(){
     try{localStorage.setItem(keys.view,which)}catch{tell('此窗口无法保存视角偏好。')}
   }
   function chooseView(which){
-    if(!edit&&!test)storeView(which)
+    if(!edit&&!test&&!simulated)storeView(which)
     view(which)
   }
   function show(id){
@@ -336,10 +363,13 @@ export function Live(){
     })}
   </details>
   function start(kind){
+    if(kind==='team'||kind==='background'){
+      inspect('');setDrawer(false);tell('');over('');select('');setTest(null);run(false);view('focus');study.start(kind);return
+    }
     inspect('');setDrawer(false);tell('');over('');select('')
     guard(async()=>{
       const result=kind==='cycle'?lesson():kind==='file'?{kind,rows:proofEvents((await observe({op:'verify'})).records)}:simulation(kind)
-      setTest(result);seek(0);run(true);view('fit')
+      study.start('');setTest(result);seek(0);run(true);view('fit')
     })
   }
   function changes(id){
@@ -454,10 +484,10 @@ export function Live(){
   const subject=teach?core.find(c=>c.key===target.part):null
   const focusForLesson=subject&&boxes.items.find(b=>primaryRole(b.n,feed.version)?.key===subject.key)
   const message=teach?('职责示意 · '+subject?.pkg+(focusForLesson?'':'（目录未显示）')):drag?(preview!==boxes?'松开后调整同级顺序':'只能与同一分支的同级节点换位'):busy?'正在读取本机信息…':note|| (test||pulse?detail.text:highlighted&&g.nodes[highlighted]?pathTitle(g,highlighted):edit?'拖动同级节点换位，右键管理分支。':feed.gap?'部分事件缺失 · '+detail.text:detail.text)
-  const goEdit=()=>{setEdit(true);view('fit');setDrawer(false);inspect('');select('');over('')}
+  const goEdit=()=>{study.focus('');study.start('');setEdit(true);view('fit');setDrawer(false);inspect('');select('');over('')}
   const done=()=>{setEdit(false);view(preference);setDrawer(false);inspect('');select('');over('');tell('')}
   const close=()=>{inspect('');resource('');setDrawer(false)}
-  const panelFor=(id,key='')=>{if(test)run(false);setDrawer(false);resource(key);inspect(panel===id?'':id)}
+  const panelFor=(id,key='')=>{if(test)run(false);if(simulated&&!names[id]&&id!=='demos')return;setDrawer(false);resource(key);inspect(panel===id?'':id)}
   const selected=g.nodes[panel]
   const role=!test&&selected&&!selected.adapter&&isAudited(feed.version)&&(primaryRole(selected,feed.version)||byFull[fullName(selected)])
   const arch={stats,feed,boxes,groups:resources,initialKey:panel==='environment'?selectedResource:''}
@@ -470,21 +500,28 @@ export function Live(){
       view('fit');close()
     }else{show(id);close()}
   }}
-  return <><main data-version={pluginVersion} data-mode={test?'demo':edit?'edit':'live'} data-view={mode} className={(pulse?.failed?'hasError ':'')+(window.parent!==window?'inset':'')}>
+  const blockedEdges=new Set(showing?study.outputs.map(t=>t.id):[])
+  if(showing&&study.command)blockedEdges.add('shell')
+  const wires=showing?portrait?[]:preview.edges.filter(e=>(!tight||!partners&&!simulated||preview.index[e.id]?.side==='R')&&!blockedEdges.has(e.id)):preview.edges
+  const liveLabel=showing&&!simulated?study.phase+(study.command==='work'&&!displayed.includes('shell')?' · 命令行已隐藏，可在图层中显示':''):''
+  return <><main data-portrait={showing&&portrait?'true':undefined} data-closeup={showing&&tight&&(partners||simulated||portrait)?'true':undefined}
+    data-study={showing?study.scene:undefined} data-simulation={simulated?'true':undefined}
+    data-search={showing&&study.outputs.some(t=>t.service==='网页搜索')?'yes':undefined} data-web={showing&&study.hot('web')?'work':undefined} data-shell={showing?study.hot('shell')?'work':study.command:undefined}
+    data-frozen={showing&&study.paused?'yes':undefined} data-version={pluginVersion} data-mode={test||simulated?'demo':edit?'edit':'live'} data-view={mode} className={(pulse?.failed?'hasError ':'')+(window.parent!==window?'inset':'')}>
     <header>
       <div className="brand"><img className="owlMark" src={owl} alt=""/><h1>智能体洞察</h1><small title="插件版本">v{pluginVersion}</small></div>
-      <div className={'status'+(feed.online&&!test?' online':test?' testing':'')}>{test?scenarios[demo][1]:feed.status}</div>
+      <div className={'status'+(feed.online&&!test&&!simulated?' online':test||simulated?' testing':'')}>{simulated?'模拟演示':test?scenarios[demo][1]:feed.status}</div>
       <div className="zoom">
         {edit&&<div className="zoomSteps">
           <Btn title="缩小" onClick={()=>zoom(.84)}><IconMinus/></Btn>
           <Btn title="重置视角" onClick={()=>view(mode)}>{Math.round(cam.z*100)}%</Btn>
           <Btn title="放大" onClick={()=>zoom(1/.84)}><IconPlus/></Btn>
         </div>}
-        {!test&&!edit&&<Btn title="架构洞察" className="archEntry" onClick={()=>panelFor('environment')}><IconHierarchy2/><span>架构洞察</span></Btn>}
-        {!test&&<Btn title="导出图片" className="exportButton" disabled={!ready||busy} onClick={()=>setShare(captureMap(area.current,g.nodes.workspaceHint?layout(overlay.g):boxes,stats))}><IconPhotoDown/><span>导出图片</span></Btn>}
-        {!test?<Btn title={edit?'完成编辑':'编辑显示'} disabled={!ready||busy} className={'modeButton'+(edit?' primary':'')} onClick={edit?done:goEdit}>
+        {!test&&!simulated&&!edit&&<Btn title="架构洞察" className="archEntry" onClick={()=>panelFor('environment')}><IconHierarchy2/><span>架构洞察</span></Btn>}
+        {!test&&!simulated&&<Btn title="导出图片" className="exportButton" disabled={!ready||busy} onClick={()=>setShare(captureMap(area.current,showing||g.nodes.workspaceHint?layout(overlay.g):boxes,stats))}><IconPhotoDown/><span>导出图片</span></Btn>}
+        {!test&&!simulated?<Btn title={edit?'完成编辑':'编辑显示'} disabled={!ready||busy} className={'modeButton'+(edit?' primary':'')} onClick={edit?done:goEdit}>
           {edit?<><IconCheck/>完成编辑</>:<><IconAdjustmentsHorizontal/>编辑显示</>}</Btn>:
-          <Btn title="退出演示" className="modeButton" onClick={()=>{setTest(null);run(false);done()}}>退出演示</Btn>}
+          <Btn title="退出演示" className="modeButton" onClick={()=>{study.start('');setTest(null);run(false);done()}}>退出演示</Btn>}
       </div>
     </header>
     <div className={'body'+(!displayed.length?' noChannels':'')}>
@@ -500,13 +537,14 @@ export function Live(){
           </div>}
           <div ref={viewport} className={'viewport' +(mode==='focus'||custom?' feather':'')}>
           <div key={!ready?'loading':edit?'edit':'view'} className={'map'+(custom?' manual':'')+(test&&!playing?' paused':'')} style={{transform:`translate(${sx(0)}px,${sy(0)}px) scale(${cam.z})`}}>
-            <Wires key={String(pulse?.key)+"-"+playing} edges={preview.edges} active={active} reverse={reverse} pulse={link?pulse:pulse&&{...pulse,service:null}} paused={!!test&&!playing}/>
-            <Chip appIcon={appIcon} pulse={pulse} phase={phase} version={feed.version} kernel={test?null:feed.kernel} stats={test?null:stats} online={feed.online} open={test?()=>panelFor('evidence'):()=>{if(!skipped.current)panelFor('environment')}}/>
+            <Wires key={String(pulse?.key)+"-"+playing} edges={wires} active={active} reverse={reverse} pulse={link?pulse:pulse&&{...pulse,service:null}} paused={!!test&&!playing}/>
+             {showing&&study.team&&<Partners study={study}/>}
+            <Chip study={{...study,hiddenShell:!displayed.includes('shell')}} appIcon={appIcon} pulse={pulse} phase={phase} version={feed.version} kernel={test?null:feed.kernel} stats={test?null:stats} online={feed.online} open={test?()=>panelFor('evidence'):()=>{if(!skipped.current)panelFor('environment')}}/>
             {preview.items.map(({id,n,w,x,y,pid,via})=>
-              <div key={id} className={'anchor'+(dragSiblings.includes(id)?' eligible':'')+(drag?.id===id&&preview!==boxes?' slot':'')+(drag?.id===id?' origin':'')}
+              <div key={id} data-side={preview.index[id].side} className={'anchor'+(dragSiblings.includes(id)?' eligible':'')+(drag?.id===id&&preview!==boxes?' slot':'')+(drag?.id===id?' origin':'')}
                 style={{left:x,top:y,width:w}} onMouseEnter={()=>over(id)} onMouseLeave={()=>over('')}>
                 <button className={'node'+(n.adapter?' adapter':'')+(primaryRole(n,feed.version)?' coreNode':'')+(registrations.has(fullName(n))?' loaded':'')+(highlight===id?' chosen':'')+(teach&&primaryRole(n,feed.version)?.key===target.part?' teaching':'')+(active.includes(id)?' firing':'')+(stars.includes(id)?' starred':'')}
-                  data-id={id} data-parent={pid||''} title={(primaryRole(n,feed.version)?'智能体运行循环与依赖 · ':'')+pathTitle(g,id)} aria-label={n.name} aria-description={[primaryRole(n,feed.version)?.label,registrations.has(fullName(n))?'Host 已加载':''].filter(Boolean).join(' ')} aria-expanded={edit&&n.dir?n.open:undefined}
+                  data-working={showing&&study.hot(id)&&!['web','shell'].includes(id)?'true':undefined} data-id={id} data-parent={pid||''} title={(primaryRole(n,feed.version)?'智能体运行循环与依赖 · ':'')+pathTitle(g,id)} aria-label={n.name} aria-description={[primaryRole(n,feed.version)?.label,registrations.has(fullName(n))?'Host 已加载':''].filter(Boolean).join(' ')} aria-expanded={edit&&n.dir?n.open:undefined}
                   onContextMenu={e=>{e.preventDefault();panelFor(id)}} onClick={()=>activate(id)}>
                   {teach&&primaryRole(n,feed.version)?.key===target.part&&<span className="partHint">{target.hint}</span>}
                   <span className="graphic"><Symbol n={n}/>{stars.includes(id)?<IconStarFilled className="starBadge" aria-label="已设为常用"/>:null}{registrations.has(fullName(n))&&<i className="loadDot"/>}</span>
@@ -531,7 +569,7 @@ export function Live(){
         </div>}
         {edit&&!g.roots.D.some(k=>!g.nodes[k].hidden)&&ready&&sy(166)<height-82&&<button className="emptyAdd control" style={{left:sx(0),top:sy(166)}} onClick={()=>{inspect('');setDrawer(true)}}><IconFolderPlus/>加入目录</button>}
         <div className="control bottom">
-          <div className="legend"><span><i/>包含</span><span><i/>关联</span><span><i/>已加载</span><span><i/>{proof?'实测路径':test?'示例路径':'数据流'}</span>{!test&&isAudited(feed.version)&&<button className="keyCore" onClick={()=>panelFor('environment')}><i/>循环与依赖</button>}{!test&&!!stars.length&&<span className="gold"><IconStarFilled/>常用 {stars.length}</span>}</div>
+          <div className="legend"><span><i/>包含</span><span><i/>关联</span><span><i/>已加载</span><span><i/>{simulated?'示例路径':showing?'运行中':proof?'实测路径':test?'示例路径':'数据流'}</span>{!test&&!simulated&&isAudited(feed.version)&&<button className="keyCore" onClick={()=>panelFor('environment')}><i/>循环与依赖</button>}{!test&&!!stars.length&&<span className="gold"><IconStarFilled/>常用 {stars.length}</span>}</div>
           <div className="tools views">
             <Btn title="聚焦" aria-pressed={(!edit||!custom)&&mode==='focus'} onClick={()=>chooseView('focus')}><IconFocus2/>聚焦</Btn>
             <Btn title="全景" aria-pressed={(!edit||!custom)&&mode==='fit'} onClick={()=>chooseView('fit')}><IconMaximize/>全景</Btn>
@@ -550,30 +588,32 @@ export function Live(){
         {drop&&<div className="dropLabel"><IconFolderPlus/>松开后核对目录层级</div>}
         {drag&&<div className="ghost" style={{left:drag.x,top:drag.y}}>{g.nodes[drag.id].name}</div>}
       </div>
-      {!!displayed.length&&<Cards ids={displayed} demo={demo} edit={edit} groups={groups} pulse={pulse} muted={test?{}:muted} manage={panelFor}/>}
+      {!!displayed.length&&<Cards ids={displayed} demo={simulated?study.scene:demo} edit={edit} groups={groups} pulse={pulse} muted={test||simulated?{}:muted} manage={panelFor}/>}
+      {showing&&<Stream study={study} vertical={portrait} layoutKey={[cam.x,cam.y,cam.z,displayed.join('/'),width,height].join(',')}/>}
       <Connection pulse={link} reverse={reverse} paused={!!test&&!playing}/>
     </div>
     <footer>
+      {simulated?<StudyBar study={study} switchDemo={()=>panelFor('demos')}/>:<>
       {test?<span className="tag">{scenarios[demo][0]} · {step+1} / {ticks}</span>:edit?
         <Choice label="工作区模式" value={base.nodes[pin]?pin:''} onPick={id=>{push();setPin(id)}}
           choices={[[ '', '跟随工作区'],...base.roots.D.map(id=>[id,'固定 · '+base.nodes[id].name])]}/>:
         <Choice label="选择会话" value={feed.scope} onPick={feed.filter}
           choices={[[ '', '跟随活动'],...scopes.map(id=>[id,'会话 '+id])]}/>}
-      <button className="msg" aria-label="查看本机依据" title={message} disabled={edit} onClick={()=>panelFor('evidence')}>{message}</button>
+      <button className="msg" aria-label="查看本机依据" title={message} disabled={edit} onClick={()=>panelFor('evidence')}>{liveLabel&&!note&&!pulse&&!highlighted?liveLabel:message}</button>
       {test?<div className="playback">
         <Btn title="上一步" disabled={!step} onClick={()=>{run(false);seek(step-1)}}><IconPlayerTrackPrev/></Btn>
         <Btn title={playing?'暂停':'播放'} onClick={()=>{if(step===ticks-1)seek(0);run(!playing)}}>{playing?<IconPlayerPause/>:<IconPlayerPlay/>}</Btn>
         <Btn title="下一步" disabled={step===ticks-1} onClick={()=>{run(false);seek(step+1)}}><IconPlayerTrackNext/></Btn>
         <button className="minor" onClick={()=>panelFor('demos')}>切换演示</button>
-      </div>:!edit&&<button className="primary demoButton" disabled={busy||!ready} onClick={()=>panelFor('demos')}><IconPlayerPlayFilled/>运行演示</button>}
+      </div>:!edit&&<button className="primary demoButton" disabled={busy||!ready} onClick={()=>panelFor('demos')}><IconPlayerPlayFilled/>运行演示</button>}</>}
     </footer>
     {!test&&!edit&&<Metrics stats={stats} open={panelFor}/>}
     {!edit&&panel&&(panel==='environment'||role?<Architecture {...arch} start={role} path={selected?.h?.host} starred={stars.includes(panel)} close={close}/>:panel==='demos'?<ChooseDemo close={close} start={start}/>:
       panel==='evidence'?<ActivityInfo info={detail} feed={feed} demo={demo} close={close}/>:
       panel==='scope'?<Architecture {...arch} close={close}/>:['plugins','cli'].includes(panel)?<SummaryPanel id={panel} stats={stats} close={close}/>:
-      names[panel]?<ResourceInfo openArchitecture={!test&&selectedAbility[panel]?()=>panelFor('environment',selectedAbility[panel]):null} id={panel} groups={groups} focus={selectedResource} demo={demo} close={close}/>:
-      selected?<NodeInfo toggle={!test&&selected.h?.host?()=>toggleStar(panel):null} extra={supplemental} source={ext&&origin(ext)} node={selected} reason={reasons[panel]} starred={stars.includes(panel)} loaded={registrations.has(fullName(selected))} path={selected.h?.host||selected.path}
+      names[panel]?<ResourceInfo openArchitecture={!test&&!simulated&&selectedAbility[panel]?()=>panelFor('environment',selectedAbility[panel]):null} id={panel} groups={groups} focus={selectedResource} demo={simulated?study.scene:demo} close={close}/>:
+      selected?<NodeInfo toggle={!test&&!simulated&&selected.h?.host?()=>toggleStar(panel):null} extra={supplemental} source={ext&&origin(ext)} node={selected} reason={reasons[panel]} starred={stars.includes(panel)} loaded={registrations.has(fullName(selected))} path={selected.h?.host||selected.path}
         owner={proof?'隔离实测':test?'模拟示例':panel==='workspaceHint'?'活动文件将按实际路径在这里出现。':ownership(selected,sys)} close={close}/>:null)}
     {share&&<Share scene={share} canSave={desktop?.canSave} close={()=>setShare(null)}/>}
-  </main>{!test&&!edit&&<Details openModule={key=>panelFor('environment',key)} stats={stats} groups={resources} feed={feed} fav={fav}/>}</>
+  </main>{!test&&!simulated&&!edit&&<Details openModule={key=>panelFor('environment',key)} stats={stats} groups={resources} feed={feed} fav={fav}/>}</>
 }

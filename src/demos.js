@@ -5,6 +5,8 @@ export const scenarios={
   model:['调用模型','模拟示例','查看模型请求和回复的方向。'],
   mcp:['调用 MCP','模拟示例','通过 MCP 查询剪映项目，等候工具返回。'],
   desktop:['操作电脑','模拟示例','用 Computer Use 打开 Chrome，读取页面标题。'],
+  team:['智能体协作','模拟示例','查看分派、并行工作和分别返回的路径。'],
+  background:['后台运行','模拟示例','观察持续运行、信号中断与任务结束。'],
 }
 const sample=(name,status='示例')=>({name,status})
 export function demoGroups(kind,apps=[]){

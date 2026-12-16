@@ -25,7 +25,11 @@ export function start(ctx,port) {
     if(drops){deliver({kind:'gap',count:drops});drops=0}
     deliver(packet)
   }
-  observe(ctx,send,()=>enabled&&!disposed&&channel?.connected)
+  const activity=observe(ctx,send,()=>enabled&&!disposed&&channel?.connected,true)
+  function updateActivity(){
+    if(!enabled||disposed||!channel?.connected)return
+    try{send(activity.snapshot())}catch{activity.clear()}
+  }
   async function snapshot(){
     if(busy||!enabled||disposed)return
     busy=true
@@ -44,21 +48,23 @@ export function start(ctx,port) {
       child.on('message',msg=>{
         if(child!==channel||disposed)return
         if(msg?.type==='ready'){attempt=0;send({kind:'hello',pid:process.pid})}
-        if(msg?.type==='open'){enabled=true;snapshot()}
-        if(msg?.type==='idle')enabled=false
+        if(msg?.type==='open'){enabled=true;updateActivity();snapshot()}
+        if(msg?.type==='idle'){enabled=false;activity.clear()}
       })
       child.on('error',()=>{})
       child.once('exit',()=>{
         if(disposed||child!==channel)return
-        enabled=false
+        enabled=false;activity.clear()
         if(attempt++<2)retry=setTimeout(launch,3500)
       })
     }
     launch()
     const timer=setInterval(snapshot,4000)
     timer.unref?.()
+    const ticker=setInterval(updateActivity,500)
+    ticker.unref?.()
     return ()=>{
-      disposed=true;enabled=false;clearTimeout(retry);clearInterval(timer)
+      disposed=true;enabled=false;clearTimeout(retry);clearInterval(timer);clearInterval(ticker);activity.clear()
       if(channel?.connected)channel.disconnect()
     }
   })

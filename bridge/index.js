@@ -1,5 +1,6 @@
 // Optional standalone Host plugin. Never enumerate sessions or retain message bodies.
 // When no viewer is connected, ignore all callbacks. No external endpoint.
+import {trackActivity} from './activity.js'
 import local from '../monitor/local.cjs'
 import { connect } from 'node:net'
 import { lstatSync } from 'node:fs'
@@ -58,7 +59,7 @@ function webHost(data){
     if((u.protocol==='https:'||u.protocol==='http:')&&u.hostname&&u.hostname.length<=253)return u.hostname
   }catch{}
 }
-export function observe(ctx, sink, active) {
+export function observe(ctx, sink, active, track=false) {
   const hashKey=randomBytes(24)
   const alias=x=>x ? createHmac('sha256',hashKey).update(String(x)).digest('hex').slice(0,10):undefined
   // A missing observer, a full pipe or an observer failure must not abort an operation.
@@ -94,6 +95,7 @@ export function observe(ctx, sink, active) {
     })
     return next()
   })
+  if(track)return trackActivity(ctx,alias,active)
 }
 export function apply(ctx) { attach(ctx) }
 export function attach(ctx,socketDir) {
