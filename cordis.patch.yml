@@ -1,4 +1,4 @@
 # 智能体洞察。Host 观察运行事件，Client 在左侧栏提供入口。
 - insert:
-    - id: neijing-guancha
-      name: 'dsh-neijing-guancha'
+    - id: agent-insight
+      name: 'dsh-agent-insight'

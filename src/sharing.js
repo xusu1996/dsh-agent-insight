@@ -1,7 +1,7 @@
 // The safe view uses provenance from the local directory adapter. Unrecognized
 // paths, transient activity and user-selected items never contribute names.
 const knownPlugins={
-  'dsh-context':'上下文洞察','dsh-cognitive-bill':'认知账单','dsh-neijing-guancha':'智能体洞察',
+  'dsh-context':'上下文洞察','dsh-cognitive-bill':'认知账单','dsh-agent-insight':'智能体洞察',
   '@deepseek-ai/dsh-feishu':'飞书','@deepseek-ai/dsh-wecom':'企业微信'
 }
 const adapters={llm:'模型适配',browser:'Computer Use',shell:'命令行',remote:'远程主机',web:'网页访问',mcp:'MCP 客户端'}

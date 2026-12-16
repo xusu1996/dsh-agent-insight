@@ -1,3 +1,4 @@
+import {keys,readPreferences} from './preferences.js'
 import {Choice} from './Choice.jsx'
 import {lesson} from './lesson'
 import {Architecture,ModuleList} from './Insight.jsx'
@@ -112,7 +113,7 @@ export function Live(){
   const [stars,mark]=useState([]),[parked,setParked]=useState([])
   const [selectedResource,resource]=useState('')
   const [preference,prefer]=useState(viewPreference)
-  const [usage,setUsage]=useState(()=>{try{return JSON.parse(localStorage.getItem('neijing.usage.v1'))||{}}catch{return {}}})
+  const [usage,setUsage]=useState(()=>readPreferences('usage'))
   const [base,setG]=useState(empty),[edit,setEdit]=useState(false),[drawer,setDrawer]=useState(false)
   const [muted,setMuted]=useState(()=>prefs().muted||{}),[pin,setPin]=useState(()=>prefs().pin||'')
   const [panel,inspect]=useState(''),[apps,setApps]=useState([]),[ready,loaded]=useState(false)
@@ -141,7 +142,7 @@ export function Live(){
   useEffect(()=>{
     if(ready&&feed.online)setUsage(old=>updateUsage(old,base,feed))
   },[ready,base,day,feed.online,feed.boot,feed.rows.at(-1)?.key])
-  useEffect(()=>{if(ready)try{localStorage.setItem('neijing.usage.v1',JSON.stringify(usage))}catch{tell('使用统计暂时无法保存')}},[usage,ready])
+  useEffect(()=>{if(ready)try{localStorage.setItem(keys.usage,JSON.stringify(usage))}catch{tell('使用统计暂时无法保存')}},[usage,ready])
   const demo=test?.kind,proof=demo==='file',teach=demo==='cycle'
   const ticks=test?.rows.length||0
   const demoAt=useMemo(()=>performance.now(),[test,step,playing])
@@ -199,7 +200,7 @@ export function Live(){
   function view(which){setMode(which);move(null)}
   function storeView(which){
     prefer(which)
-    try{localStorage.setItem('neijing.view.v1',which)}catch{tell('此窗口无法保存视角偏好。')}
+    try{localStorage.setItem(keys.view,which)}catch{tell('此窗口无法保存视角偏好。')}
   }
   function chooseView(which){
     if(!edit&&!test)storeView(which)

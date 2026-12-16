@@ -54,7 +54,7 @@ function desktopExtensions(root=path.join(home,'.dsh','profiles','desktop')){
   }catch{return null}
 }
 function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded=false}={}){
-  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'neijing-mac-')),native=path.join(tmp,'mac')
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'agent-insight-mac-')),native=path.join(tmp,'mac')
   const build=handle(()=>{
     // Avoid invoking the compiler shim on fresh Macs without developer tools.
     execFileSync('/usr/bin/xcode-select',['-p'],{stdio:'ignore',timeout:3000})
@@ -145,7 +145,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
     }else processTick()
   },1000)
   // Optional, local, same-user Unix socket. Never reuse another viewer's live endpoint.
-  const dir=socketDir||'/tmp/dsh-neijing-'+process.getuid(), endpoint=dir+'/viewer.sock'
+  const dir=socketDir||'/tmp/dsh-agent-insight-'+process.getuid(), endpoint=dir+'/viewer.sock'
   let socketServer,activeSocket
   function stopSocket(){
     for(const c of clients)c.destroy()
@@ -301,7 +301,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
     res.setHeader('Content-Security-Policy',"default-src 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; frame-ancestors "+(embedded?"dsh-app://app":"'none'")+"; base-uri 'none'; form-action 'none'")
     if(req.headers.host!==host||!await sameUser(req.socket)){res.writeHead(403);res.end();return}
     try{
-      if(req.method==='POST'&&req.url==='/observe'&&req.headers.origin==='http://'+host&&req.headers['x-neijing']==='viewer'){
+      if(req.method==='POST'&&req.url==='/observe'&&req.headers.origin==='http://'+host&&req.headers['x-agent-insight']==='viewer'){
         let data=''
         req.setEncoding('utf8')
         for await(const chunk of req){data+=chunk;if(data.length>131072)throw Error()}

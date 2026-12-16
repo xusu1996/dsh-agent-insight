@@ -1,3 +1,4 @@
+import {keys,readPreferences} from './preferences.js'
 import {channels,primary} from './startup.js'
 import {observe} from './observe.js'
 import {copy,addSource,toggle,sides} from './tree.js'
@@ -9,15 +10,13 @@ import bill from './art/bill.svg'
 import inside from './art/inside.svg'
 import context from './art/file-description.svg'
 
-const pluginArt={'@deepseek-ai/dsh-feishu':['飞书',feishu],'@deepseek-ai/dsh-wecom':['企业微信',wecom],'dsh-cognitive-bill':['认知账单',bill],'dsh-neijing-guancha':['智能体洞察',inside],'dsh-context':['上下文洞察',context]}
+const pluginArt={'@deepseek-ai/dsh-feishu':['飞书',feishu],'@deepseek-ai/dsh-wecom':['企业微信',wecom],'dsh-cognitive-bill':['认知账单',bill],'dsh-agent-insight':['智能体洞察',inside],'dsh-context':['上下文洞察',context]}
 const privateDir=p=>/(^|\/)\.dsh\/sessions(?:\/|$)/.test(p)
 const base=p=>p.split('/').pop()||'/'
 const under=(p,a)=>p===a||p.startsWith(a==='/'?'/':a+'/')
 const init=()=>({next:1,nodes:{},roots:Object.fromEntries(sides.map(s=>[s,[]]))})
-export const key='neijing.map.v4'
-export function prefs(){
-  try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
-}
+export const key=keys.map
+export const prefs=()=>readPreferences('map')
 const stable=n=>n.h?.host||n.adapter
 export function save(g,muted,pin,stars=[],parked=[]){
   const nodes=Object.values(g.nodes).filter(stable)

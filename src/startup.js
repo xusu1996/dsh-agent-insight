@@ -1,3 +1,4 @@
+import {readPreferences} from './preferences.js'
 import {copy} from './tree.js'
 
 export const channels={
@@ -36,5 +37,5 @@ export function initialMap(current,fresh){
   return g
 }
 export function viewPreference(){
-  try{return localStorage.getItem('neijing.view.v1')==='fit'?'fit':'focus'}catch{return 'focus'}
+  return readPreferences('view')==='fit'?'fit':'focus'
 }

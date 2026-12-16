@@ -2,7 +2,7 @@ import {useState,useEffect,useRef} from 'react'
 import {clean} from './observations.js'
 
 export async function observe(q){
- const res=await fetch('/observe',{method:'POST',headers:{'Content-Type':'application/json','X-Neijing':'viewer'},body:JSON.stringify(q),cache:'no-store',signal:AbortSignal.timeout(q.op==='verify'?23000:4500)})
+ const res=await fetch('/observe',{method:'POST',headers:{'Content-Type':'application/json','X-Agent-Insight':'viewer'},body:JSON.stringify(q),cache:'no-store',signal:AbortSignal.timeout(q.op==='verify'?23000:4500)})
  if(!res.ok)throw Error('本机服务不可用')
  const result=await res.json()
  if(result.error)throw Error(result.error)
@@ -53,7 +53,7 @@ export function useFeed(){
     }
     highest=Math.max(highest,r.events[0]?.key||0)
     last=Date.now()
-    set({online,boot,kernel:r.kernel||(r.version&&r.version===window.neijingBuild?.version?window.neijingBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
+    set({online,boot,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
    }catch{
     if(stop)return
     clear();last=0;rev=-1;highest=0;inventory=null;filter('')

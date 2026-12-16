@@ -19,16 +19,16 @@ const dispose=hooks[0]()
 const send=(data,origin=testOrigin,source=contentWindow)=>listener({source,origin,data})
 ;(async()=>{
  try{
- send('neijing:viewer','http://not-viewer');send('neijing:viewer',testOrigin,{})
+ send('agent-insight:viewer','http://not-viewer');send('agent-insight:viewer',testOrigin,{})
  assert.equal(sent.length,1)
- send('neijing:viewer')
+ send('agent-insight:viewer')
  await new Promise(r=>setImmediate(r))
  const result=sent.at(-1)
  assert.equal(result.providers[0].name,'Google')
  assert.equal(result.catalog.groups[0].models[0].id,'gemini-test')
  const png=new Uint8Array(36)
  png.set([137,80,78,71,13,10,26,10])
- const req={type:'neijing:save',seq:9,png:png.buffer}
+ const req={type:'agent-insight:save',seq:9,png:png.buffer}
  send(req,'http://not-viewer')
  assert.equal(count,0)
  send(req)

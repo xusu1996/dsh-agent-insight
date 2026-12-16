@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs'
 import catalog from './monitor/catalog.cjs'
 import { observe, inventory } from './bridge/index.js'
 
-export const name='neijing-guancha'
+export const name='agent-insight'
 export const inject=['loader']
 export function apply(ctx) {
   if(process.platform==='darwin')start(ctx,17326)

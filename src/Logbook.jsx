@@ -5,7 +5,7 @@ import {clock,actualPath,base,turnFor,describe} from './observations.js'
 import {byFull,byId,scopeName,statusOf,short} from './relations.js'
 import {isAudited} from './architecture.js'
 import labels from './labels.json'
-const titles={'dsh-cognitive-bill':'认知账单','dsh-context':'上下文洞察','dsh-neijing-guancha':'智能体洞察'}
+const titles={'dsh-cognitive-bill':'认知账单','dsh-context':'上下文洞察','dsh-agent-insight':'智能体洞察'}
 const job=(name,s)=>(isAudited(s.version)&&labels[name])||titles[name]||''
 const viewName=phase=>phase==='已激活'?'已加载':phase
 const phaseOf=r=>r.phase==='unloading'?'正在卸载':viewName(statusOf([r]))

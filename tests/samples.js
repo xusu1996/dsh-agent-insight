@@ -42,7 +42,7 @@ export async function seed(){
       ['locale','locale',['zh.json','en.json']],'package.json'],{loadedMark:true}]
   ],{open:true,sub:'应用模块',path:'DeepSeek Harness.app / Contents / Resources / app.asar / dsh / node_modules'})
   put('personal','.dsh','L',[
-    ['profiles','profiles',[['desktop','desktop',[['packages','node_modules',['dsh-neijing-guancha'],{}],'cordis.yml']]]],
+    ['profiles','profiles',[['desktop','desktop',[['packages','node_modules',['dsh-agent-insight'],{}],'cordis.yml']]]],
     ['attachments','attachments',[],{folder:true}],['sessions','sessions',[],{folder:true,protected:true}]
   ],{sub:'个人数据',open:true,path:'~'})
   put('library','Library','L',[

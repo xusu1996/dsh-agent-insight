@@ -5,7 +5,7 @@ import { connect } from 'node:net'
 import { lstatSync } from 'node:fs'
 import { createHmac, randomBytes } from 'node:crypto'
 
-export const name = 'neijing-observer'
+export const name = 'agent-insight-observer'
 export const inject = ['loader']
 const phases = ['pending','loading','active','failed',null,'unloading']
 const label = v => typeof v === 'string' ? v.slice(0,250) : ''
@@ -100,7 +100,7 @@ export function attach(ctx,socketDir) {
   const uid=process.getuid?.()
   if(uid==null)return
   let pipe,disposed=false,busy=false,dropped=0
-  const directory=socketDir||'/tmp/dsh-neijing-'+uid
+  const directory=socketDir||'/tmp/dsh-agent-insight-'+uid
   const ready=()=>!!pipe?.writable && !pipe.connecting && !disposed
   const send=packet=>{
     if(!ready())return

@@ -7,13 +7,13 @@ export function useDesktop(){
   useEffect(()=>{
     if(window.parent===window)return
     const ready=()=>{
-      window.parent.postMessage('neijing:ready',desktop)
-      window.parent.postMessage('neijing:viewer',desktop)
+      window.parent.postMessage('agent-insight:ready',desktop)
+      window.parent.postMessage('agent-insight:viewer',desktop)
     }
     const receive=e=>{
       if(!fromApp(e))return
-      if(e.data==='neijing:ping')ready()
-      if(e.data?.type==='neijing:models')set(e.data)
+      if(e.data==='agent-insight:ping')ready()
+      if(e.data?.type==='agent-insight:models')set(e.data)
     }
     window.addEventListener('message',receive)
     ready()
@@ -44,10 +44,10 @@ export async function savePNG(blob,canSave){
       resolve(result)
     }
     const receive=e=>{
-      if(fromApp(e)&&e.data?.type==='neijing:saved'&&e.data.seq===seq)finish(e.data.status)
+      if(fromApp(e)&&e.data?.type==='agent-insight:saved'&&e.data.seq===seq)finish(e.data.status)
     }
     const timer=setTimeout(()=>finish('timeout'),305000)
     window.addEventListener('message',receive)
-    window.parent.postMessage({type:'neijing:save',seq,png},desktop,[png])
+    window.parent.postMessage({type:'agent-insight:save',seq,png},desktop,[png])
   })
 }

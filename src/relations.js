@@ -12,7 +12,7 @@ const data=[
  ['deepseekAuth','dsh-deepseek-auth','DeepSeek 认证','提供 DeepSeek 的认证服务。此处只观察加载登记。','DeepSeek 网页搜索提供方无法满足依赖。其他使用方尚未全部核对。',102],
  ['mcpManager','dsh-mcp-manager','MCP 管理','管理外部 MCP 服务，向工具系统登记工具。','经这个管理器接入的 MCP 工具受影响。智能体运行循环没有直接要求这个服务。',90],
  ['computerUse','dsh-computer-use','电脑操作','登记本机的电脑操作执行方。应用已安装不能证明已有执行方可用。','依赖这个登记入口的电脑操作不可用。',20],
- ['inspector','dsh-neijing-guancha','智能体洞察','展示本地装配、服务关系和新活动，提供图像导出。','只影响本插件的观察、推演和导出。已核对的智能体运行循环未声明对本插件的依赖。',9]
+ ['inspector','dsh-agent-insight','智能体洞察','展示本地装配、服务关系和新活动，提供图像导出。','只影响本插件的观察、推演和导出。已核对的智能体运行循环未声明对本插件的依赖。',9]
 ]
 const extra=data.map(([key,pkg,label,job,impact,line])=>({key,pkg,label,job,impact,line,full:key==='inspector'?pkg:'@deepseek-ai/'+pkg}))
 export const nodes=[...core.map((c,i)=>({...c,line:proof[i],primary:true})),...extra]

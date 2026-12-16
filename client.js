@@ -1,6 +1,6 @@
 /** The viewer runs on this Mac. Do not embed it on a non-local or shared remote client. */
 window.__ModuleLoader__.load({
-  id:'dsh-neijing-guancha',
+  id:'dsh-agent-insight',
   factory(require) {
     const React=require('react')
     const h=React.createElement
@@ -46,7 +46,7 @@ window.__ModuleLoader__.load({
         const send=value=>{if(live)frame.current?.contentWindow?.postMessage(value,viewer)}
         function update(){
           if(!ready||!live)return
-          const data={type:'neijing:models',catalog:snapshot(ctx),providers,canSave:!!window.dshDesktop?.fileActions?.save}
+          const data={type:'agent-insight:models',catalog:snapshot(ctx),providers,canSave:!!window.dshDesktop?.fileActions?.save}
           const json=JSON.stringify(data)
           if(json!==last){last=json;send(data)}
         }
@@ -59,21 +59,21 @@ window.__ModuleLoader__.load({
         }
         const onMessage=e=>{
           if(e.source!==frame.current?.contentWindow||e.origin!==viewer)return
-          if(e.data==='neijing:ready'){
+          if(e.data==='agent-insight:ready'){
             clearTimeout(timer);setStatus('')
-          }else if(e.data==='neijing:viewer'){
+          }else if(e.data==='agent-insight:viewer'){
             ready=true;last='';update();registered()
-          }else if(ready&&!saving&&e.data?.type==='neijing:save'&&Number.isSafeInteger(e.data.seq)){
+          }else if(ready&&!saving&&e.data?.type==='agent-insight:save'&&Number.isSafeInteger(e.data.seq)){
             saving=true
             saveImage(e.data.png).catch(()=>'error').then(status=>{
-              saving=false;send({type:'neijing:saved',seq:e.data.seq,status})
+              saving=false;send({type:'agent-insight:saved',seq:e.data.seq,status})
             })
           }
         }
         window.addEventListener('message',onMessage)
         const refresh=setInterval(update,1800)
         const timer=setTimeout(()=>{if(retry<2)setRetry(retry+1);else setStatus('没有连接到本机观察器。请检查 Harness 后台是否已启动。')},4000)
-        frame.current?.contentWindow?.postMessage('neijing:ping','http://127.0.0.1:17326')
+        frame.current?.contentWindow?.postMessage('agent-insight:ping','http://127.0.0.1:17326')
         return ()=>{live=false;clearTimeout(timer);clearInterval(refresh);window.removeEventListener('message',onMessage)}
       },[retry])
       if(!(location.protocol==='dsh-app:' && location.hostname==='app'))
@@ -83,8 +83,8 @@ window.__ModuleLoader__.load({
         h('iframe',{key:retry,ref:frame,title:'智能体洞察 · 本机运行过程',src:'http://127.0.0.1:17326/',referrerPolicy:'no-referrer',sandbox:'allow-same-origin allow-scripts',style:{width:'100%',border:'0',flex:1,minHeight:0}}))
     }
     return {inject:['slots'],apply(ctx){
-      ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'neijing-guancha',order:30,label:'智能体洞察'},Owl))
-      ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'neijing-guancha'},()=>h(Monitor,{ctx})))
+      ctx.slots.inject('sidebar.panellist',()=>ctx.slots.register({name:'sidebar.panellist',id:'agent-insight',order:30,label:'智能体洞察'},Owl))
+      ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'agent-insight'},()=>h(Monitor,{ctx})))
     }}
   }
 })

@@ -1,6 +1,6 @@
 {
-  "name": "dsh-neijing-guancha",
-  "version": "0.4.8",
+  "name": "dsh-agent-insight",
+  "version": "0.4.9",
   "type": "module",
   "description": "智能体洞察 · 文件、工具和模型请求的实时关系",
   "exports": {
@@ -54,10 +54,10 @@
   "homepage": "https://xusulabs.com/agent-insight",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xusu1996/dsh-neijing-guancha.git"
+    "url": "git+https://github.com/xusu1996/dsh-agent-insight.git"
   },
   "bugs": {
-    "url": "https://github.com/xusu1996/dsh-neijing-guancha/issues"
+    "url": "https://github.com/xusu1996/dsh-agent-insight/issues"
   },
   "keywords": [
     "dsh-plugin",

@@ -12,14 +12,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms))
  const bus=new EventEmitter(),subs=[]
  let stop,def
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../client.js'),'utf8'),{window:{__ModuleLoader__:{load:x=>{def=x}}}})
- assert.equal(def.id,'dsh-neijing-guancha')
+ assert.equal(def.id,'dsh-agent-insight')
  def.factory(()=>({createElement:()=>null})).apply({slots:{inject:(k,f)=>f(),register:(o)=>subs.push(o)}})
- assert.equal(subs[1].key,'neijing-guancha')
+ assert.equal(subs[1].key,'agent-insight')
  const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'insight-smoke-'))
  const previous=process.env.HOME
  process.env.HOME=home
  try {start({on:bus.on.bind(bus),effect:f=>{stop=f()},loader:{entries:()=>[{options:{name:'fixture'},id:'example',fiber:{state:2}}]},get:()=>undefined},port)} finally {process.env.HOME=previous}
- const req=async op=>(await fetch(url+'/observe',{method:'POST',body:JSON.stringify({op,dirs:[]}),headers:{origin:url,'x-neijing':'viewer'}})).json()
+ const req=async op=>(await fetch(url+'/observe',{method:'POST',body:JSON.stringify({op,dirs:[]}),headers:{origin:url,'x-agent-insight':'viewer'}})).json()
  try{
    let s
    for(let n=0;n<90;n++){
