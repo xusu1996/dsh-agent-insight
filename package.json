@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-insight",
-  "version": "0.4.10",
+  "version": "0.5.0",
   "type": "module",
   "description": "智能体洞察 · 文件、工具和模型请求的实时关系",
   "exports": {
