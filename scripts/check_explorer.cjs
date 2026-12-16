@@ -1,0 +1,44 @@
+// Start the installed host half against controlled events, exercise the packaged runtime over loopback.
+const fs=require('node:fs'),assert=require('node:assert/strict'),net=require('node:net'),vm=require('node:vm'),path=require('node:path')
+const {EventEmitter}=require('node:events')
+const delay=ms=>new Promise(r=>setTimeout(r,ms))
+;(async()=>{
+ const c=net.createServer()
+ await new Promise(r=>c.listen(0,'127.0.0.1',r))
+ const port=c.address().port
+ await new Promise(r=>c.close(r))
+ const url='http://127.0.0.1:'+port
+ const {start}=await import('../index.js')
+ const bus=new EventEmitter(),subs=[]
+ let stop,def
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../client.js'),'utf8'),{window:{__ModuleLoader__:{load:x=>{def=x}}}})
+ assert.equal(def.id,'dsh-neijing-guancha')
+ def.factory(()=>({createElement:()=>null})).apply({slots:{inject:(k,f)=>f(),register:(o)=>subs.push(o)}})
+ assert.equal(subs[1].key,'neijing-guancha')
+ const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'insight-smoke-'))
+ const previous=process.env.HOME
+ process.env.HOME=home
+ try {start({on:bus.on.bind(bus),effect:f=>{stop=f()},loader:{entries:()=>[{options:{name:'fixture'},id:'example',fiber:{state:2}}]},get:()=>undefined},port)} finally {process.env.HOME=previous}
+ const req=async op=>(await fetch(url+'/observe',{method:'POST',body:JSON.stringify({op,dirs:[]}),headers:{origin:url,'x-neijing':'viewer'}})).json()
+ try{
+   let s
+   for(let n=0;n<90;n++){
+     try{s=await req('state');if(s.inventory?.plugins.length&&s.last)break}catch{}
+     await delay(250)
+   }
+   assert.equal(s?.bridge?.pid,process.pid)
+   assert.equal(s?.inventory?.plugins[0].phase,'active')
+   const session={id:'temp-test'},callId='private-id'
+   bus.emit('session/event',session,{type:'tool/call',seq:3,data:{callId,name:'read'}})
+   bus.emit('fs/observed',{displayPath:'/tmp/test.md'},{kind:'present'},{agent:{session},name:'read',callId})
+   bus.emit('session/event',session,{type:'tool/result',seq:4,data:{message:{toolCallId:callId}}})
+   bus.emit('llm/stream',{sessionId:session.id,messages:[{role:'tool',content:'PRIVATE',toolCallId:callId}]},()=>[])
+   await delay(100)
+   const events=(await req('state')).events.filter(e=>e.kind==='event')
+   assert.equal(events.length,4)
+   assert.equal(events[0].results[0],events[2].call)
+   assert(!JSON.stringify(events).includes('PRIVATE'))
+   assert.equal((await req('verify')).records.length,14)
+   console.log('PASS · sidebar and main slots, native runtime, child IPC, inventory, request and file correlation, isolated file read')
+ }finally{stop();fs.rmSync(home,{recursive:true,force:true})}
+})().catch(e=>{console.error(e);process.exitCode=1})

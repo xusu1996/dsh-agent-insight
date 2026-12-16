@@ -1,0 +1,81 @@
+{
+  "name": "dsh-neijing-guancha",
+  "version": "0.4.8",
+  "type": "module",
+  "description": "智能体洞察 · 文件、工具和模型请求的实时关系",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "icon.svg",
+    "index.html",
+    "README.md",
+    "SPEC.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "bridge/index.js",
+    "monitor/catalog.cjs",
+    "monitor/server.cjs",
+    "monitor/verify-host.cjs",
+    "monitor/mac.m",
+    "monitor/local.cjs",
+    "docs/lesson.png"
+  ],
+  "engines": {
+    "dsh": "0.3.0-rc.2 || 0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": [
+        "darwin"
+      ]
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "license": "MIT",
+  "author": "徐宿 · Xusu",
+  "homepage": "https://xusulabs.com/agent-insight",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xusu1996/dsh-neijing-guancha.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xusu1996/dsh-neijing-guancha/issues"
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "macos"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs && node tests/desktop-client.cjs",
+    "test:mac": "node scripts/check_explorer.cjs"
+  },
+  "devDependencies": {
+    "@tabler/icons-react": "3.59.0",
+    "esbuild": "0.25.12",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}
