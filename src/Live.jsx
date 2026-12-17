@@ -1,3 +1,6 @@
+import {IconPuzzle} from '@tabler/icons-react'
+import {PluginWires,PluginLinks} from './PluginFlow.jsx'
+import {withSources,summaryFor,pluginPlan,outcome,describeCall} from './pluginActivity.js'
 import {useActivity,Partners,Stream,StudyBar} from './Cooperation.jsx'
 import {keys,readPreferences} from './preferences.js'
 import {Choice} from './Choice.jsx'
@@ -19,7 +22,7 @@ import {IconStarFilled,IconStar} from '@tabler/icons-react'
 import {protectedIds,blocked,ownership,updateUsage} from './protection.js'
 import {summarize} from './inventory.js'
 import {version as pluginVersion} from '../package.json'
-import {empty,system,prefs,save,activity} from './catalogue.js'
+import {pluginArt,empty,system,prefs,save,activity} from './catalogue.js'
 import {services} from './services.js'
 import {modelKey} from './models.js'
 import {useDesktop} from './desktop.js'
@@ -34,7 +37,7 @@ import app from './art/cpu.svg'
 import finder from './art/device-desktop.svg'
 import md from './art/markdown.svg'
 import {recommendations,initialMap,viewPreference} from './startup.js'
-import {ChooseDemo,ResourceInfo,NodeInfo,ActivityInfo} from './Inspector.jsx'
+import {Modal,ChooseDemo,ResourceInfo,NodeInfo,ActivityInfo} from './Inspector.jsx'
 import {Connection} from './Flow.jsx'
 import {simulation,scenarios,demoGroups} from './demos.js'
 import {names} from './services.js'
@@ -45,6 +48,7 @@ isolated.nodes.read={id:'read',name:'读我.md',kids:[],path:'临时目录/读�
 isolated.nodes.control={id:'control',name:'备忘.md',kids:[],sub:'未见读取',path:'临时目录/备忘.md'}
 const adapters={mcp:IconPlugConnected,llm:IconApi,browser:IconDeviceDesktop,web:IconWorld,remote:IconServer2,shell:IconTerminal2}
 const showcase=empty()
+const pluginShowcase=withSources(showcase,['dsh-symbol-engine','dsh-cognitive-bill'],pluginArt)
 function workspaceHint(g){
   if(g.roots.D.some(k=>!g.nodes[k].hidden))return g
   const id='workspaceHint'
@@ -55,6 +59,7 @@ function Btn({title,children,...rest}){
 }
 function Symbol({n}){
   if(n.icon)return <img src={n.icon} alt=""/>
+  if(n.source)return <IconPuzzle/>
   if(n.adapter){const A=adapters[n.id];return <A size={26}/>}
   if(n.dir||n.folder)return <img src={folder} alt=""/>
   if(n.name.endsWith('.md'))return <img src={md} alt=""/>
@@ -153,26 +158,35 @@ export function Live(){
   const demoAt=useMemo(()=>performance.now(),[test,step,playing])
   useEffect(()=>{
     if(!test||!playing)return
-    const t=setTimeout(()=>step>=ticks-1?run(false):seek(step+1),teach?3300:2050)
+    const t=setTimeout(()=>step>=ticks-1?run(false):seek(step+1),test.rows[step].ms||(teach?3300:2050))
     return()=>clearTimeout(t)
   },[test,step,playing,ticks])
   const study=useActivity(feed,ready&&!edit&&!test,!!(panel||share))
   const showing=study.active,simulated=study.preview&&showing
   const target=simulated?null:test?test.rows[step]:feed.event
+  const pluginDemo=demo==='plugins'
+  const calls=pluginDemo?target.calls:study.fresh&&!test&&feed.plugins?feed.plugins.filter(r=>!feed.scope||r.session===feed.scope):[]
+  const calling=calls.length>0
+  const modelSummary=calling?summaryFor(calls):null
+  const sourceKey=JSON.stringify([...new Set(calls.map(r=>r.plugin))])
   const transmissionInfo=useMemo(()=>transmission(test?.rows||feed.rows,target,proof),[test,feed.rows,target,proof])
   const {info,flow,target:route,reverse:back}=transmissionInfo
   const detail=test&&!proof?{...info,label:target.phase,text:target.text}:info
   const filesKey=JSON.stringify(detail.files.map(f=>[f.key,f.path]))
-  const overlay=useMemo(()=>test?{g:teach?base:proof?isolated:showcase,id:'read'}:edit?{g:base}:activity(base,detail,base.nodes[pin]),[base,test,edit,filesKey,pin])
+  const overlay=useMemo(()=>test?{g:teach?base:proof?isolated:pluginDemo?pluginShowcase:showcase,id:'read'}:edit?{g:base}:activity(base,detail,base.nodes[pin]),[base,test,edit,filesKey,pin])
   const g=useMemo(()=>{
-    if(!simulated)return edit||test||!ready?overlay.g:workspaceHint(overlay.g)
+    if(!simulated){
+      if(edit||test||!ready)return overlay.g
+      const graph=workspaceHint(overlay.g)
+      return sourceKey==='[]'?graph:withSources(graph,JSON.parse(sourceKey),pluginArt)
+    }
     const sample=empty()
     sample.roots.R=['mcp','web','llm','shell','browser']
     for(const id of sample.roots.R)sample.nodes[id].hidden=false
     return {...base,roots:{...base.roots,R:sample.roots.R},nodes:{...base.nodes,...sample.nodes}}
-  },[overlay.g,edit,test,ready,simulated,base])
+  },[overlay.g,edit,test,ready,simulated,base,sourceKey])
   const registrations=useMemo(()=>new Set((!test||teach)&&feed.online?feed.inventory?.plugins?.filter(p=>p.phase==='active').map(p=>p.module):[]),[feed.inventory,feed.online,test])
-  const resources=useMemo(()=>services(feed,apps,desktop),[feed.rows,feed.online,feed.inventory,feed.scope,apps,desktop])
+  const resources=useMemo(()=>services(feed,apps,desktop),[feed.rows,feed.online,feed.inventory,feed.scope,feed.plugins,apps,desktop])
   const stats=summarize(feed,resources,desktop)
   const groups=simulated?{...demoGroups(study.scene,apps),shell:[{name:'bash',status:'示例'}],web:[{name:'网页搜索',status:'示例'}]}:
     test?demoGroups(demo,apps):{...resources}
@@ -190,11 +204,11 @@ export function Live(){
   const destination=terminal==='llm'?(test?groups.llm[0].key:target.model?modelKey(target.provider,target.model):null):
     terminal==='browser'?(demo==='desktop'?'Chrome':null):route?.name
   const covered=showing&&(simulated||study.hot(terminal)||(study.command&&terminal==='shell')||study.branches.some(b=>b.child===target?.session&&['web','mcp','browser'].includes(terminal)))
-  const pulse=!covered&&(test||feed.signal)&&!edit&&terminal?{id:terminal,key:target.key,service:destination,
+  const pulse=!pluginDemo&&!covered&&(test||feed.signal)&&!edit&&terminal?{id:terminal,key:target.key,service:destination,
     failed:!!target.failed,at:test?demoAt:feed.signal.at,ms:test?1550:Math.max(230,feed.signal.ms-45)}:null
   const link=pulse?.service&&displayed.includes(terminal)&&!(test?[]:muted[terminal]||[]).includes(destination)
     ?{...pulse,ms:pulse.ms/2,at:pulse.at+(reverse?0:pulse.ms/2)}:null
-  const phase=test?detail.label:feed.online?detail.label:'等待 Host'
+  const phase=test?detail.label:calling?modelSummary.phase:feed.online?detail.label:'等待 Host'
   const [size,setSize]=useState([1040,780]),[mode,setMode]=useState(viewPreference),[custom,move]=useState(null)
   const [highlight,select]=useState(''),[hover,over]=useState(''),[drag,setDrag]=useState(null),[drop,setDrop]=useState(false)
   const [busy,setBusy]=useState(false)
@@ -202,7 +216,12 @@ export function Live(){
   const lock=useRef(false)
   const partners=showing?study.branches.length:0
   const lanes=partners+(partners%2&&study.command?1:0)
-  const boxes=useMemo(()=>layout(g,lanes),[g,lanes])
+  const stacked=pluginDemo&&size[0]<560&&size[1]>375
+  const boxes=useMemo(()=>{
+    if(!stacked)return layout(g,lanes)
+    return layout({...g,roots:{U:g.roots.L,L:[],R:[],D:['llm']}},0,212)
+  },[g,lanes,stacked])
+  const plan=pluginPlan(g,boxes,calls,test?[]:muted.llm)
   const active=pulse?branch(g,pulse.id).filter(n=>boxes.index[n.id]).map(n=>n.id):[]
   const preview=useMemo(()=>drag?.target&&drag.target!==drag.id
     ? layout(reorder(g,drag.id,drag.target)):boxes,[g,boxes,drag?.id,drag?.target])
@@ -212,12 +231,12 @@ export function Live(){
   const frame=teach&&mode==='focus'?{...boxes.bounds,minY:boxes.bounds.minY-40}:boxes.bounds
   const auto=camera(frame,width,height,mode,edit)
   const scale=Math.max(.12,Math.min(mode==='fit'?1.04:1.25,(width-42)/(frame.maxX-frame.minX),(height-104)/(frame.maxY-frame.minY)))
-  const tight=partners<=2&&width<580&&mode==='focus'
+  const tight=!calling&&partners<=2&&width<580&&mode==='focus'
   const portrait=tight&&width<498&&height>278&&(simulated||(!partners&&displayed.includes("shell"))||(partners===2&&!study.command&&study.outputs.every(t=>["web","shell"].includes(t.id))))
   const verticalZ=Math.min(1.15,(width-20)/343,(height-80)/356)
   const studyCam=portrait?{x:0,y:119+17/verticalZ,z:verticalZ}:tight?{x:168,y:9,z:Math.max(.17,Math.min((width-28)/630,(height-76)/301))}:{x:(frame.maxX+frame.minX)/2,y:(frame.minY+frame.maxY)/2+12/scale,z:Math.max(.12,scale*(mode==='fit'?.91:1))}
   const zoomTeam=showing&&(partners||simulated||portrait)
-  const cam=custom||(zoomTeam?studyCam:auto)
+  const cam=custom||(stacked?{x:0,y:0,z:Math.min(1.2,(width-52)/263,(height-96)/510)}:zoomTeam?studyCam:auto)
   const sx=x=>width/2+(x-cam.x)*cam.z,sy=y=>height/2+(y-cam.y)*cam.z
   const world=(x,y)=>[(x-width/2)/cam.z+cam.x,(y-height/2)/cam.z+cam.y]
   const pt=e=>{const r=area.current.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -503,8 +522,10 @@ export function Live(){
   const blockedEdges=new Set(showing?study.outputs.map(t=>t.id):[])
   if(showing&&study.command)blockedEdges.add('shell')
   const wires=showing?portrait?[]:preview.edges.filter(e=>(!tight||!partners&&!simulated||preview.index[e.id]?.side==='R')&&!blockedEdges.has(e.id)):preview.edges
-  const liveLabel=showing&&!simulated?study.phase+(study.command==='work'&&!displayed.includes('shell')?' · 命令行已隐藏，可在图层中显示':''):''
-  return <><main data-portrait={showing&&portrait?'true':undefined} data-closeup={showing&&tight&&(partners||simulated||portrait)?'true':undefined}
+  const liveLabel=calling&&!test?modelSummary.text:showing&&!simulated?study.phase+(study.command==='work'&&!displayed.includes('shell')?' · 命令行已隐藏，可在图层中显示':''):''
+  const selectedCall=plan.states.get(panel)
+  const modelLabel=row=>row.state==='work'?'请求中':outcome(row.state)
+  return <><main data-stacked-plugins={stacked?'yes':undefined} data-plugin-flow={calling?'true':undefined} data-plugin-paused={pluginDemo&&!playing?'true':undefined} data-portrait={showing&&portrait?'true':undefined} data-closeup={showing&&tight&&(partners||simulated||portrait)?'true':undefined}
     data-study={showing?study.scene:undefined} data-simulation={simulated?'true':undefined}
     data-search={showing&&study.outputs.some(t=>t.service==='网页搜索')?'yes':undefined} data-web={showing&&study.hot('web')?'work':undefined} data-shell={showing?study.hot('shell')?'work':study.command:undefined}
     data-frozen={showing&&study.paused?'yes':undefined} data-version={pluginVersion} data-mode={test||simulated?'demo':edit?'edit':'live'} data-view={mode} className={(pulse?.failed?'hasError ':'')+(window.parent!==window?'inset':'')}>
@@ -518,7 +539,7 @@ export function Live(){
           <Btn title="放大" onClick={()=>zoom(1/.84)}><IconPlus/></Btn>
         </div>}
         {!test&&!simulated&&!edit&&<Btn title="架构洞察" className="archEntry" onClick={()=>panelFor('environment')}><IconHierarchy2/><span>架构洞察</span></Btn>}
-        {!test&&!simulated&&<Btn title="导出图片" className="exportButton" disabled={!ready||busy} onClick={()=>setShare(captureMap(area.current,showing||g.nodes.workspaceHint?layout(overlay.g):boxes,stats))}><IconPhotoDown/><span>导出图片</span></Btn>}
+        {!test&&!simulated&&<Btn title="导出图片" className="exportButton" disabled={!ready||busy} onClick={()=>setShare(captureMap(area.current,showing||calling||g.nodes.workspaceHint?layout(overlay.g):boxes,stats))}><IconPhotoDown/><span>导出图片</span></Btn>}
         {!test&&!simulated?<Btn title={edit?'完成编辑':'编辑显示'} disabled={!ready||busy} className={'modeButton'+(edit?' primary':'')} onClick={edit?done:goEdit}>
           {edit?<><IconCheck/>完成编辑</>:<><IconAdjustmentsHorizontal/>编辑显示</>}</Btn>:
           <Btn title="退出演示" className="modeButton" onClick={()=>{study.start('');setTest(null);run(false);done()}}>退出演示</Btn>}
@@ -538,18 +559,19 @@ export function Live(){
           <div ref={viewport} className={'viewport' +(mode==='focus'||custom?' feather':'')}>
           <div key={!ready?'loading':edit?'edit':'view'} className={'map'+(custom?' manual':'')+(test&&!playing?' paused':'')} style={{transform:`translate(${sx(0)}px,${sy(0)}px) scale(${cam.z})`}}>
             <Wires key={String(pulse?.key)+"-"+playing} edges={wires} active={active} reverse={reverse} pulse={link?pulse:pulse&&{...pulse,service:null}} paused={!!test&&!playing}/>
+            {calling&&<PluginWires plan={plan} edges={wires}/>}
              {showing&&study.team&&<Partners study={study}/>}
             <Chip study={{...study,hiddenShell:!displayed.includes('shell')}} appIcon={appIcon} pulse={pulse} phase={phase} version={feed.version} kernel={test?null:feed.kernel} stats={test?null:stats} online={feed.online} open={test?()=>panelFor('evidence'):()=>{if(!skipped.current)panelFor('environment')}}/>
             {preview.items.map(({id,n,w,x,y,pid,via})=>
               <div key={id} data-side={preview.index[id].side} className={'anchor'+(dragSiblings.includes(id)?' eligible':'')+(drag?.id===id&&preview!==boxes?' slot':'')+(drag?.id===id?' origin':'')}
                 style={{left:x,top:y,width:w}} onMouseEnter={()=>over(id)} onMouseLeave={()=>over('')}>
-                <button className={'node'+(n.adapter?' adapter':'')+(primaryRole(n,feed.version)?' coreNode':'')+(registrations.has(fullName(n))?' loaded':'')+(highlight===id?' chosen':'')+(teach&&primaryRole(n,feed.version)?.key===target.part?' teaching':'')+(active.includes(id)?' firing':'')+(stars.includes(id)?' starred':'')}
-                  data-working={showing&&study.hot(id)&&!['web','shell'].includes(id)?'true':undefined} data-id={id} data-parent={pid||''} title={(primaryRole(n,feed.version)?'智能体运行循环与依赖 · ':'')+pathTitle(g,id)} aria-label={n.name} aria-description={[primaryRole(n,feed.version)?.label,registrations.has(fullName(n))?'Host 已加载':''].filter(Boolean).join(' ')} aria-expanded={edit&&n.dir?n.open:undefined}
+                <button className={'node'+(n.source?' pluginOrigin':'')+(n.adapter?' adapter':'')+(primaryRole(n,feed.version)?' coreNode':'')+(registrations.has(fullName(n))?' loaded':'')+(highlight===id?' chosen':'')+(teach&&primaryRole(n,feed.version)?.key===target.part?' teaching':'')+(active.includes(id)?' firing':'')+(stars.includes(id)?' starred':'')}
+                  data-model-state={plan.states.get(id)?.state} data-working={showing&&study.hot(id)&&!['web','shell'].includes(id)?'true':undefined} data-id={id} data-parent={pid||''} title={(primaryRole(n,feed.version)?'智能体运行循环与依赖 · ':'')+pathTitle(g,id)} aria-label={n.name} aria-description={[primaryRole(n,feed.version)?.label,registrations.has(fullName(n))?'Host 已加载':''].filter(Boolean).join(' ')} aria-expanded={edit&&n.dir?n.open:undefined}
                   onContextMenu={e=>{e.preventDefault();panelFor(id)}} onClick={()=>activate(id)}>
                   {teach&&primaryRole(n,feed.version)?.key===target.part&&<span className="partHint">{target.hint}</span>}
                   <span className="graphic"><Symbol n={n}/>{stars.includes(id)?<IconStarFilled className="starBadge" aria-label="已设为常用"/>:null}{registrations.has(fullName(n))&&<i className="loadDot"/>}</span>
                   <span className="label">{via.length>0&&<i className="via" title={'已略过 '+via.map(k=>g.nodes[k].name).join(' / ')}>…</i>}<span>{n.name}</span>{edit&&n.dir&&(n.open?<IconChevronDown/>:<IconChevronRight/>)}</span>
-                  {detail.sourceFiles.some(f=>f.path===(n.h?.host||n.path))?<small>请求已引用</small>:(n.sub||(!pid&&n.h))&&<small>{n.sub||(n.h?.host?'本机目录':'临时目录')}</small>}
+                  {plan.states.has(id)&&id!=='llm'?<small>{modelLabel(plan.states.get(id))}</small>:detail.sourceFiles.some(f=>f.path===(n.h?.host||n.path))?<small>请求已引用</small>:(n.sub||(!pid&&n.h))&&<small>{n.sub||(n.h?.host?'本机目录':'临时目录')}</small>}
                 </button>
                 {edit&&!n.event&&!n.adapter&&<Btn className="nodeMenu" title={'设置 '+n.name} aria-expanded={panel===id} onClick={()=>panelFor(id)}><IconDots/></Btn>}
                 {edit&&!n.event&&n.open&&(!n.loaded||n.more)&&<Btn title={'显示更多 · '+n.name} className="more" onClick={()=>activate(id,true)}>+</Btn>}
@@ -588,8 +610,9 @@ export function Live(){
         {drop&&<div className="dropLabel"><IconFolderPlus/>松开后核对目录层级</div>}
         {drag&&<div className="ghost" style={{left:drag.x,top:drag.y}}>{g.nodes[drag.id].name}</div>}
       </div>
-      {!!displayed.length&&<Cards ids={displayed} demo={simulated?study.scene:demo} edit={edit} groups={groups} pulse={pulse} muted={test||simulated?{}:muted} manage={panelFor}/>}
+      {!!displayed.length&&<Cards models={plan.models} ids={displayed} demo={simulated?study.scene:demo} edit={edit} groups={groups} pulse={pulse} muted={test||simulated?{}:muted} manage={panelFor}/>}
       {showing&&<Stream study={study} vertical={portrait} layoutKey={[cam.x,cam.y,cam.z,displayed.join('/'),width,height].join(',')}/>}
+      {calling&&<PluginLinks plan={plan} paused={pluginDemo&&!playing} layoutKey={[cam.x,cam.y,cam.z,displayed.join('/'),width,height,boxes.index.llm?.y].join(',')}/>}
       <Connection pulse={link} reverse={reverse} paused={!!test&&!playing}/>
     </div>
     <footer>
@@ -599,7 +622,7 @@ export function Live(){
           choices={[[ '', '跟随工作区'],...base.roots.D.map(id=>[id,'固定 · '+base.nodes[id].name])]}/>:
         <Choice label="选择会话" value={feed.scope} onPick={feed.filter}
           choices={[[ '', '跟随活动'],...scopes.map(id=>[id,'会话 '+id])]}/>}
-      <button className="msg" aria-label="查看本机依据" title={message} disabled={edit} onClick={()=>panelFor('evidence')}>{liveLabel&&!note&&!pulse&&!highlighted?liveLabel:message}</button>
+      <button className="msg" aria-label="查看本机依据" title={liveLabel||message} disabled={edit} onClick={()=>panelFor('evidence')}>{liveLabel&&!note&&!pulse&&!highlighted?liveLabel:message}</button>
       {test?<div className="playback">
         <Btn title="上一步" disabled={!step} onClick={()=>{run(false);seek(step-1)}}><IconPlayerTrackPrev/></Btn>
         <Btn title={playing?'暂停':'播放'} onClick={()=>{if(step===ticks-1)seek(0);run(!playing)}}>{playing?<IconPlayerPause/>:<IconPlayerPlay/>}</Btn>
@@ -609,9 +632,14 @@ export function Live(){
     </footer>
     {!test&&!edit&&<Metrics stats={stats} open={panelFor}/>}
     {!edit&&panel&&(panel==='environment'||role?<Architecture {...arch} start={role} path={selected?.h?.host} starred={stars.includes(panel)} close={close}/>:panel==='demos'?<ChooseDemo close={close} start={start}/>:
-      panel==='evidence'?<ActivityInfo info={detail} feed={feed} demo={demo} close={close}/>:
+      panel==='evidence'?<ActivityInfo info={calling&&!test&&!pulse?{...detail,target:null,text:modelSummary.text,all:[]}:detail} feed={feed} demo={demo} close={close}/>:
       panel==='scope'?<Architecture {...arch} close={close}/>:['plugins','cli'].includes(panel)?<SummaryPanel id={panel} stats={stats} close={close}/>:
       names[panel]?<ResourceInfo openArchitecture={!test&&!simulated&&selectedAbility[panel]?()=>panelFor('environment',selectedAbility[panel]):null} id={panel} groups={groups} focus={selectedResource} demo={simulated?study.scene:demo} close={close}/>:
+      selected?.source?<Modal title={selected.name} close={close}>
+        <p>{pluginDemo?'模拟示例':selected.source}</p>
+        <p>{selectedCall?describeCall(selectedCall):'当前没有观察到此插件发起的请求。'}</p>
+        <p>只观察经过 Harness 的模型请求。插件内部渲染和保存进度未知。</p>
+      </Modal>:
       selected?<NodeInfo toggle={!test&&!simulated&&selected.h?.host?()=>toggleStar(panel):null} extra={supplemental} source={ext&&origin(ext)} node={selected} reason={reasons[panel]} starred={stars.includes(panel)} loaded={registrations.has(fullName(selected))} path={selected.h?.host||selected.path}
         owner={proof?'隔离实测':test?'模拟示例':panel==='workspaceHint'?'活动文件将按实际路径在这里出现。':ownership(selected,sys)} close={close}/>:null)}
     {share&&<Share scene={share} canSave={desktop?.canSave} close={()=>setShare(null)}/>}

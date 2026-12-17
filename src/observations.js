@@ -1,3 +1,4 @@
+import {describeCall,outcome} from './pluginActivity.js'
 // Consume only the observer's filtered event stream. Never fetch session history.
 const usable = new Set(['user/message','assistant/message','assistant/attempt','tool/call','tool/result','fs/observed','llm/stream','turn/start','turn/end'])
 export const clock = t => t ? new Date(t).toLocaleTimeString('zh-CN',{hour12:false}) : '—'
@@ -85,6 +86,7 @@ export function describe(rows,target,proof=false){
   const body=count?'引用了 '+count+' 份文件的读取结果':'包含 '+roleCount(record)+' 条消息'
   set(count?'请求引用读取结果':'本机组装请求',proof?(count?'第二次请求已引用读取结果，在本机截获。':'第一次请求只有提问，在本机截获。'):body+'。仅能确认本机请求。',['host','llm',...linked.map(x=>recent.indexOf(x)===0?'notes':'todo')],['hostModel'],[707,475,proof?(count?'第二次请求':'第一次请求'):'本机请求'])
  }
+ if(type==='llm/stream'&&record.plugin)set(outcome(record.outcome),describeCall(record),['host','llm'])
  if(type==='turn/end'){
   const completed=record.end==='completed'
   set(completed?'本轮完成':'本轮结束',(!completed&&record.end?record.end+' · ':'')+summary(info,proof),[])

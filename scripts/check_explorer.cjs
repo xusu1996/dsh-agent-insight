@@ -17,8 +17,13 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms))
  assert.equal(subs[1].key,'agent-insight')
  const home=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'insight-smoke-'))
  const previous=process.env.HOME
+ const desktop=path.join(home,'.dsh/profiles/desktop')
+ fs.mkdirSync(path.join(desktop,'node_modules/fixture'),{recursive:true})
+ fs.writeFileSync(path.join(desktop,'package.json'),JSON.stringify({dependencies:{fixture:'1'},dsh:{profile:{bundles:['fixture']}}}))
+ const fiber={state:2}
+ fiber.ctx={fiber}
  process.env.HOME=home
- try {start({on:bus.on.bind(bus),effect:f=>{stop=f()},loader:{entries:()=>[{options:{name:'fixture'},id:'example',fiber:{state:2}}]},get:()=>undefined},port)} finally {process.env.HOME=previous}
+ try {start({on:bus.on.bind(bus),effect:f=>{stop=f()},loader:{entries:()=>[{options:{name:'fixture'},id:'example',fiber}]},get:()=>undefined},port)} finally {process.env.HOME=previous}
  const req=async op=>(await fetch(url+'/observe',{method:'POST',body:JSON.stringify({op,dirs:[]}),headers:{origin:url,'x-agent-insight':'viewer'}})).json()
  try{
    let s
@@ -38,7 +43,32 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms))
    assert.equal(events.length,4)
    assert.equal(events[0].results[0],events[2].call)
    assert(!JSON.stringify(events).includes('PRIVATE'))
+   const receiver={[Symbol.for('cordis.original')]:{[Symbol.for('cordis.caller')]:{fiber}}}
+   let release
+   const stream=bus.listeners('llm/stream')[0].call(receiver,{provider:'sample',model:'mock'},()=>(
+     async function*(){
+       await new Promise(r=>release=r)
+       yield {type:'finish',reason:{kind:'stop'}}
+     }
+   )())
+   const pending=stream.next()
+   async function waitFor(phase){
+     for(let i=0;i<25;i++){
+       const view=await req('state')
+       const row=view.activity?.models?.find(r=>r.plugin==='fixture')
+       if(row?.state===phase)return view
+       await delay(100)
+     }
+     assert.fail('Missing model state '+phase)
+   }
+   await waitFor('work')
+   release()
+   assert.equal((await pending).value.reason.kind,'stop')
+   const settled=await waitFor('return')
+   const seen=settled.events.filter(e=>e.plugin==='fixture')
+   assert.equal(seen.length,1)
+   assert.equal(seen[0].outcome,'return')
    assert.equal((await req('verify')).records.length,14)
-   console.log('PASS · sidebar and main slots, native runtime, child IPC, inventory, request and file correlation, isolated file read')
+   console.log('PASS · sidebar and main slots, native runtime, child IPC, inventory, plugin model flow, request and file correlation, isolated file read')
  }finally{stop();fs.rmSync(home,{recursive:true,force:true})}
 })().catch(e=>{console.error(e);process.exitCode=1})

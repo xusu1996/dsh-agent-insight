@@ -5,7 +5,7 @@ import {clock,actualPath,base,turnFor,describe} from './observations.js'
 import {byFull,byId,scopeName,statusOf,short} from './relations.js'
 import {isAudited} from './architecture.js'
 import labels from './labels.json'
-const titles={'dsh-cognitive-bill':'认知账单','dsh-context':'上下文洞察','dsh-agent-insight':'智能体洞察'}
+const titles={'dsh-symbol-engine':'符号引擎','dsh-cognitive-bill':'认知账单','dsh-context':'上下文洞察','dsh-agent-insight':'智能体洞察'}
 const job=(name,s)=>(isAudited(s.version)&&labels[name])||titles[name]||''
 const viewName=phase=>phase==='已激活'?'已加载':phase
 const phaseOf=r=>r.phase==='unloading'?'正在卸载':viewName(statusOf([r]))
@@ -16,7 +16,9 @@ function activityRow(rows,e){
   case 'user/message':return ['收到用户消息','消息已记入会话，正文不在观察范围内。','sessions']
   case 'assistant/message':return ['记下模型回复','会话中新增了一条助手消息。','sessions']
   case 'assistant/attempt':return ['记录模型调用尝试','这条事件无法证明模型已返回完整回复。','llm']
-  case 'llm/stream':return ['请求模型',note.sourceFiles.length?'本机请求引用了 '+note.sourceFiles.length+' 份读取结果。仅能确认请求在本机组装。':'观察到本机模型请求，无法确认远端接收情况。','llm',e.model]
+  case 'llm/stream':
+   if(e.plugin)return [note.label,note.text+'。只观察模型调用，插件内的后续处理未跟踪。','llm',e.plugin]
+   return ['请求模型',note.sourceFiles.length?'本机请求引用了 '+note.sourceFiles.length+' 份读取结果。仅能确认请求在本机组装。':'观察到本机模型请求，无法确认远端接收情况。','llm',e.model]
   case 'tool/call':{
    const end=e.session&&e.call&&rows.find(t=>t.type==='tool/result'&&t.key>e.key&&t.call===e.call&&t.session===e.session)
    const tip=end?.failed===false?'后续记录确认工具返回成功。':end?.failed===true?'后续记录显示工具返回错误。':'还没有可确认的结果。'

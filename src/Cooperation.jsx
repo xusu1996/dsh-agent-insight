@@ -59,7 +59,7 @@ export function useActivity(feed,visible,blocked){
  const outputs=branches.flatMap(b=>b.targets)
  if(model?.command==='work')outputs.push({id:'shell',service:'bash'})
  const hot=id=>outputs.some(t=>t.id===id)
- return {...model,branches,active:visible&&!!model,preview:!!scene,
+ return {...model,branches,fresh:visible&&!scene&&feed.online&&!stale&&!hidden,active:visible&&!!model,preview:!!scene,
    scene:scene||(live?.team?'team':'background'),step,playing,play,parts,hot,outputs,
    solo:selected,focus,paused:hidden||(!!scene&&paused),start,choose}
 }
@@ -145,7 +145,7 @@ function paths(root,branches,command,vertical){
  }
  return data
 }
-function Track({d,action,lane=0}){
+export function Track({d,action,lane=0}){
  if(!d)return null
  const moving=action==='work',signal=action==='send'||action==='return'
  return <g className={'track '+action} style={{'--lane':lane}}>

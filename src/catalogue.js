@@ -7,10 +7,11 @@ import {validName,core} from './architecture.js'
 import feishu from './art/message-2.svg'
 import wecom from './art/messages.svg'
 import bill from './art/bill.svg'
+import symbolEngine from './art/symbol-engine.svg'
 import inside from './art/inside.svg'
 import context from './art/file-description.svg'
 
-const pluginArt={'@deepseek-ai/dsh-feishu':['飞书',feishu],'@deepseek-ai/dsh-wecom':['企业微信',wecom],'dsh-cognitive-bill':['认知账单',bill],'dsh-agent-insight':['智能体洞察',inside],'dsh-context':['上下文洞察',context]}
+export const pluginArt={'dsh-symbol-engine':['符号引擎',symbolEngine],'@deepseek-ai/dsh-feishu':['飞书',feishu],'@deepseek-ai/dsh-wecom':['企业微信',wecom],'dsh-cognitive-bill':['认知账单',bill],'dsh-agent-insight':['智能体洞察',inside],'dsh-context':['上下文洞察',context]}
 const privateDir=p=>/(^|\/)\.dsh\/sessions(?:\/|$)/.test(p)
 const base=p=>p.split('/').pop()||'/'
 const under=(p,a)=>p===a||p.startsWith(a==='/'?'/':a+'/')

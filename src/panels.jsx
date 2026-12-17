@@ -12,10 +12,11 @@ import deepseek from './art/cloud.svg'
 import github from './art/brand-github.svg'
 import mcp from './art/plug.svg'
 const icons={mcp:IconPlugConnected,llm:IconCloud,browser:IconBrowser,web:IconWorld,shell:IconTerminal2,remote:IconServer}
-function Card({id,rows,muted,manage,pulse,edit,demo,providers}){
+function Card({id,rows,muted,manage,pulse,edit,demo,providers,models}){
  const Icon=icons[id],box=useRef()
  const shown=rows.filter(r=>!muted.includes(r.key||r.name))
- const hot=pulse?.id===id?pulse.service:null
+ const tracked=id==='llm'?models:null
+ const hot=pulse?.id===id?pulse.service:tracked?.keys().next().value
  useEffect(()=>{
    if(!hot)return
    const item=Array.from(box.current?.children||[]).find(el=>el.dataset.key===hot)
@@ -36,7 +37,7 @@ function Card({id,rows,muted,manage,pulse,edit,demo,providers}){
       const key=r.key||r.name
       const label=[...new Set([r.source,r.title,r.name,r.status,r.provider,r.observed?'有调用记录':'',r.path].filter(Boolean))].join(' · ')
       const google=id==='llm'&&/google|gemini/i.test([r.provider,r.source,r.name].join(' '))
-      return <button key={key} data-key={key} data-name={r.name} title={label} className={(hot===key&&pulse?.id===id?'firing ':'')+(r.loaded?'loaded':'')} onClick={()=>manage(id,key)}>
+      return <button key={key} data-key={key} data-name={r.name} data-model-state={tracked?.get(key)?.state} title={label} className={(hot===key&&pulse?.id===id?'firing ':'')+(r.loaded?'loaded':'')} onClick={()=>manage(id,key)}>
         <span className="logo">{art?<img alt="" src={art}/>:google?<IconBrandGoogleFilled color="#4285f4"/>:<Icon/>}</span>
         <span>{r.display||r.name}</span><small>{r.source?r.source+' · ':''}{r.status}</small>
       </button>
@@ -44,10 +45,10 @@ function Card({id,rows,muted,manage,pulse,edit,demo,providers}){
    </div>:<button className="unavailable" onClick={()=>manage(id)}>{rows.length?'已全部隐藏':id==='llm'?window.parent===window?<span className="standalone"><IconCloud/>等待模型请求<small>完整型号清单在桌面端显示</small></span>:providers?.length?'已登记提供方 · 查看详情':'暂未取得型号':'暂无可确认的目标'}</button>}
  </section>
 }
-export function Cards({groups,muted,manage,pulse,edit,demo,ids}){
+export function Cards({groups,muted,manage,pulse,edit,demo,ids,models}){
  const crowded=ids.length>3
  return <aside className={crowded?'extended':''} style={{'--total':ids.length}}>
-   {ids.map(id=><Card key={id} id={id} edit={edit} demo={demo} providers={groups.providers} rows={groups[id]||[]} muted={muted[id]||[]} manage={manage} pulse={pulse}/>)}
+   {ids.map(id=><Card key={id} id={id} edit={edit} demo={demo} providers={groups.providers} models={models} rows={groups[id]||[]} muted={muted[id]||[]} manage={manage} pulse={pulse}/>)}
    {!ids.length&&<span className="emptyGroup">已隐藏全部连接</span>}
  </aside>
 }

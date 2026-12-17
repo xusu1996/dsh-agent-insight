@@ -2,7 +2,7 @@
 // its entire visible subtree. Connectors stay in the gaps between depth levels.
 export const direction={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]}
 const chip={x:0,y:0,w:262,h:184}
-export function layout(g,partners=0){
+export function layout(g,partners=0,minimum=169){
   const items=[],edges=[],index={}
   function visible(keys,vertical,pid=null,via=[]){
     return keys.flatMap(id=>{
@@ -56,7 +56,7 @@ export function layout(g,partners=0){
   const elbows=edges.filter(e=>!e.root).map(e=>e.points.slice(1,3))
   for(const side of ['U','D']){
     const sign=direction[side][1]
-    let base=partners?Math.max(204,(partners-1)*56+124):169
+    let base=partners?Math.max(204,(partners-1)*56+124):minimum
     const roots=visible(g.roots[side],true)
     function reserve(trees,center,depth){
       let pos=center-trees.reduce((acc,t)=>acc+t.span,0)/2

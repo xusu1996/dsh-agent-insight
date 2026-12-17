@@ -48,7 +48,8 @@ export function start(ctx,port) {
       child.on('message',msg=>{
         if(child!==channel||disposed)return
         if(msg?.type==='ready'){attempt=0;send({kind:'hello',pid:process.pid})}
-        if(msg?.type==='open'){enabled=true;updateActivity();snapshot()}
+        if(msg?.type==='extensions')activity.extensions(msg.names)
+        if(msg?.type==='open'){activity.extensions(msg.names);enabled=true;updateActivity();snapshot()}
         if(msg?.type==='idle'){enabled=false;activity.clear()}
       })
       child.on('error',()=>{})

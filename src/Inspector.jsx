@@ -20,7 +20,7 @@ export function Modal({title,children,close}){
  </dialog>
 }
 export function ChooseDemo({close,start}){
- const icons={team:IconUsers,background:IconTerminal2,cycle:IconMessageCircle,file:IconFileCheck,model:IconCloud,mcp:IconPlugConnected,desktop:IconDeviceDesktop}
+ const icons={plugins:IconPlugConnected,team:IconUsers,background:IconTerminal2,cycle:IconMessageCircle,file:IconFileCheck,model:IconCloud,mcp:IconPlugConnected,desktop:IconDeviceDesktop}
  return <Modal title="运行演示" close={close}>
   {Object.entries(scenarios).map(([k,[title,kind,text]])=>{
     const Icon=icons[k]

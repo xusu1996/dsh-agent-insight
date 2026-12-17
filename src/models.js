@@ -40,5 +40,6 @@ export function modelDirectory(feed,desktop){
     if(row.type!=='llm/stream'||!row.model||feed.scope&&feed.scope!==row.session)continue
     add(row.provider,row.model,'','observed')
   }
+  for(const row of feed.plugins||[])if(!feed.scope||feed.scope===row.session)add(row.provider,row.model,'','observed')
   return {llm:Array.from(models.values()).sort((a,b)=>a.priority-b.priority),providers:Array.from(sources.values())}
 }

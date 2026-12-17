@@ -1,0 +1,37 @@
+main[data-plugin-flow]{--travel:#108451}
+main .pluginWires{width:1px;height:1px;overflow:visible;z-index:auto}
+.pluginWires [data-route=source] .return,.pluginWires [data-route=adapter] .return,.pluginOuter .return{--travel:#087a89}
+main .pluginWires .glint,main .pluginOuter .glint{animation-duration:.53s}
+main .pluginWires [data-route=adapter] .glint{animation-delay:.4s}
+main .pluginWires [data-route=source] .glint{animation-delay:.79s}
+main .pluginWires .work .crest,main .pluginOuter .work .crest{animation-duration:2.1s}
+main[data-plugin-flow] .chip .phase{color:#116f47;font-size:14px;font-weight:600}
+main[data-plugin-flow] .chip{border-color:#8aba9e}
+[data-model-state]{--tone:#108451}
+[data-model-state=return]{--tone:#087a89}
+[data-model-state=aborted],[data-model-state=unknown]{--tone:#687781}
+[data-model-state=failed],[data-model-state=limited]{--tone:#a4482e}
+main .node[data-model-state] .graphic,main .brands [data-model-state] .logo{
+  outline:2px solid var(--tone);outline-offset:1px;
+  box-shadow:0 0 0 5px color-mix(in srgb,var(--tone) 10%,transparent)
+}
+main .node[data-model-state=work] .graphic,main .brands [data-model-state=work] .logo{animation:stillWorking 1.9s ease-in-out infinite}
+main .node[data-model-state] .label,main .node[data-model-state] small,main .brands [data-model-state] > span:nth-child(2){color:var(--tone);font-weight:600}
+main .node.pluginOrigin .graphic:not(:has(img)){border-radius:12px;background-color:white;border:1px solid #dce6df}
+main .node.pluginOrigin .graphic svg{width:28px;height:28px}
+main[data-plugin-paused] :is(.studyStream path,[data-model-state] .graphic,[data-model-state] .logo){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ main[data-plugin-flow] :is(.studyStream path,[data-model-state] .graphic,[data-model-state] .logo){animation:none!important}
+}
+main .node.pluginOrigin .label{margin-top:3px}
+
+[data-stacked-plugins] .control.bottom{bottom:7px}
+[data-stacked-plugins] .viewport.feather{mask-image:none!important}
+[data-stacked-plugins] .brands button:has(.logo) span:nth-child(2){display:block;font-size:10px;line-height:13px;white-space:nowrap}
+[data-stacked-plugins] .brands button:has(.logo){padding-block:1px;gap:3px;max-width:48%;flex-basis:48%}
+[data-stacked-plugins] .brands button:only-child:has(.logo){max-width:100%;flex-basis:100%}
+[data-stacked-plugins] .card{padding:4px}
+[data-stacked-plugins] .brands .logo{height:30px;width:30px}
+[data-stacked-plugins] .card h2 button.resourceHead{height:22px}
+[data-stacked-plugins] .llm .brands button:has(.logo){max-width:100%;gap:3px}
+[data-stacked-plugins] .llm h2 small{display:none}

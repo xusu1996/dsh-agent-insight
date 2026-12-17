@@ -154,15 +154,24 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
     socketServer=undefined
     bridge=inventory=null
   }
+  const installed=rows=>(rows||[]).filter(r=>r.installed).map(r=>r.name)
   function receive(msg){
             if(msg?.kind==='hello'){activity=null;bridge={pid:msg.pid};notice({type:'host/on'})}
             else if(embedded&&viewerUntil&&bridge&&msg?.kind==='activity'){
-              if(Array.isArray(msg.shell)&&Array.isArray(msg.children))activity=msg
+              if(Array.isArray(msg.shell)&&Array.isArray(msg.children)){
+                activity=msg
+                for(const row of msg.models||[]){
+                  if(!row.ended)continue
+                  const e=events.find(e=>e.type==='llm/stream'&&e.request===row.id&&e.plugin===row.plugin)
+                  if(e){e.outcome=row.state;e.ended=row.ended}
+                }
+              }
             }else if(bridge&&msg?.kind==='inventory'&&Array.isArray(msg.plugins)){
               // Inventory arrives on the isolated observer's pipe every four seconds.
               const extensions=desktopExtensions()
               if(extensions)msg={...msg,extensions}
               if(JSON.stringify(inventory)!==JSON.stringify(msg)){
+                if(embedded)process.send?.({type:'extensions',names:installed(extensions)})
                 if(inventory)notice({type:'inventory'})
                 rev++;inventory=msg
               }
@@ -280,7 +289,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
     if(q.op==='state'){
       lastSeen=Date.now()
       if(embedded){
-        if(!viewerUntil)process.send?.({type:'open'})
+        if(!viewerUntil)process.send?.({type:'open',names:installed(desktopExtensions())})
         viewerUntil=lastSeen+15*60000
       }
       if(!last)processTick()

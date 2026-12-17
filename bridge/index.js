@@ -1,5 +1,6 @@
 // Optional standalone Host plugin. Never enumerate sessions or retain message bodies.
 // When no viewer is connected, ignore all callbacks. No external endpoint.
+import {pluginCalls} from './plugin-calls.js'
 import {trackActivity} from './activity.js'
 import local from '../monitor/local.cjs'
 import { connect } from 'node:net'
@@ -81,8 +82,15 @@ export function observe(ctx, sink, active, track=false) {
     tool:label(exec?.name),path:local.protectedDir(target.displayPath)?'私人会话目录':String(target.displayPath||'').slice(0,4096),
     exists:state.kind==='present',otherHost:!!exec?.host
   })))
-  // Observe the immutable logical request boundary. Return the identical downstream iterable.
-  ctx.on('llm/stream',(options,next)=>{
+  const calls=track?pluginCalls(ctx,alias,active,note):null
+  ctx.on('llm/stream',function(options,next){
+    const req=calls?.request(this,options)
+    if(req){
+      let source
+      try{source=next()}catch(error){try{req.fail()}catch{}throw error}
+      return calls.watch(source,req)
+    }
+    // All other callers keep the original iterable and event format.
     note(()=>{
       const roles={},results=[]
       for(const m of options.messages||[]){
@@ -95,7 +103,18 @@ export function observe(ctx, sink, active, track=false) {
     })
     return next()
   })
-  if(track)return trackActivity(ctx,alias,active)
+  if(track){
+    const activity=trackActivity(ctx,alias,active)
+    return {
+      extensions:calls.extensions,
+      clear(){calls.clear();activity.clear()},
+      snapshot(){
+        const state=activity.snapshot()
+        if(!state){calls.clear();return null}
+        return {...state,models:calls.snapshot(state.time)}
+      }
+    }
+  }
 }
 export function apply(ctx) { attach(ctx) }
 export function attach(ctx,socketDir) {

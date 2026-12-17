@@ -1,4 +1,5 @@
 import {useState,useEffect,useRef} from 'react'
+import {visibleCalls} from './pluginActivity.js'
 import {clean} from './observations.js'
 
 export async function observe(q){
@@ -15,7 +16,7 @@ export function useFeed(){
  const watch=useRef(scope)
  watch.current=scope
  useEffect(()=>{
-  let stop=false,timer,rev=-1,inventory,boot,highest=0,last=0,queue=[],expire=0,bufferMiss=false,seenScope=''
+  let stop=false,timer,rev=-1,inventory,boot,highest=0,last=0,queue=[],expire=0,bufferMiss=false,seenScope='',after=Date.now()
   const clear=()=>{queue=[];clearTimeout(expire);expire=0;flash(null)}
   function pulse(){
     if(stop)return
@@ -31,7 +32,7 @@ export function useFeed(){
     if(stop)return
     if(boot!==r.boot){
      clear();inventory=null;rev=-1;highest=0;last=0;bufferMiss=false
-     if(boot!=null)filter('')
+     if(boot!=null){filter('');after=Date.now()}
      boot=r.boot
     }
     if('inventory' in r){inventory=r.inventory;rev=r.rev}
@@ -40,12 +41,12 @@ export function useFeed(){
     const gap=r.events.find(e=>e.type==='gap')
     const min=r.events.at(-1)?.key
     if(highest&&min>highest+1&&r.events.length>=160)bufferMiss=true
-    if(!online||seenScope!==watch.current){clear();last=0}
+    if(!online||seenScope!==watch.current){clear();last=0;after=Date.now()}
     seenScope=watch.current
     // A mounted view can show the current buffer without animating old events.
     const fresh=rows.filter(e=>e.key>highest&&(!watch.current||watch.current===e.session))
     if(online&&last&&fresh.length&&!document.hidden&&Date.now()-last<4000){
-     const main=fresh.filter(e=>!['turn/start','assistant/attempt'].includes(e.type))
+     const main=fresh.filter(e=>!e.request&&!['turn/start','assistant/attempt'].includes(e.type))
      const show=main.filter((e,i)=>!(e.type==='tool/result'&&main[i-1]?.type==='fs/observed'&&main[i-1]?.session===e.session&&main[i-1]?.call===e.call&&!e.failed))
      queue.push(...show)
      if(queue.length>7)queue=queue.slice(-7)
@@ -53,15 +54,18 @@ export function useFeed(){
     }
     highest=Math.max(highest,r.events[0]?.key||0)
     last=Date.now()
-    set({online,boot,activity:online?r.activity:null,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
+    set({online,boot,plugins:online?visibleCalls(r.activity,watch.current,after):[],activity:online?r.activity:null,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
    }catch{
     if(stop)return
-    clear();last=0;rev=-1;highest=0;inventory=null;filter('')
+    clear();last=0;after=Date.now();rev=-1;highest=0;inventory=null;filter('')
     set({online:false,rows:[],status:'连接中断，正在重连'})
    }
    if(!stop)timer=setTimeout(poll,document.hidden?1300:420)
   }
-  function hide(){clear();last=0}
+  function hide(){
+    clear();last=0;after=Date.now()
+    set(prev=>({...prev,plugins:[]}))
+  }
   document.addEventListener('visibilitychange',hide)
   poll()
   return ()=>{stop=true;clearTimeout(timer);clearTimeout(expire);document.removeEventListener('visibilitychange',hide)}
