@@ -1,7 +1,8 @@
 // Verified against the application shipped on this Mac. A declaration is a
 // requirement on a service, not proof that this package is irreplaceable.
-export const audited='0.3.0-rc.3'
-export const isAudited=v=>v===audited||v==='0.3.0-rc.2'
+export const audited='0.3.0-rc.4'
+const auditedVersions=new Set(['0.3.0-rc.2','0.3.0-rc.3',audited])
+export const isAudited=v=>auditedVersions.has(v)
 const rows=[
  ['dsh-agent-loop','agentLoop','智能体运行循环','协调每一轮模型请求、工具执行和结束条件。','没有循环实现时，当前智能体无法推进新一轮任务。'],
  ['dsh-agent','agents','智能体管理','登记智能体，供其他服务创建和恢复实例。','循环无法通过智能体注册服务创建和管理实例。'],

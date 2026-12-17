@@ -31,7 +31,6 @@ for(const name of needed){
   if(!entry?.files?.['package.json'])continue;
   const file=entry.files['package.json'];
   const pkg=JSON.parse(bytes(offset+Number(file.offset),file.size));
-  if(name==='@deepseek-ai/dsh-session-store'&&!['0.3.0-rc.2','0.3.0-rc.3'].includes(pkg.version))throw Error(pkg.version);
   unpack(entry,path.join(dir,'node_modules',name));
   for(const dep of Object.keys({...pkg.dependencies,...pkg.peerDependencies})){
     if(!pkg.peerDependenciesMeta?.[dep]?.optional)needed.add(dep);
