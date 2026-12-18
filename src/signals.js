@@ -1,4 +1,4 @@
-import {describe,actualPath,successfulRead,cut} from './observations'
+import {describe,actualPath,successfulRead,cut} from './observations.js'
 export function endpoint(event){
  if(!event)return null
  if(event.type==='llm/stream'){

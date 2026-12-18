@@ -1,3 +1,4 @@
+import {preserveMissing} from './preferences.js'
 import {keys,readPreferences} from './preferences.js'
 import {channels,primary} from './startup.js'
 import {observe} from './observe.js'
@@ -19,13 +20,14 @@ const init=()=>({next:1,nodes:{},roots:Object.fromEntries(sides.map(s=>[s,[]]))}
 export const key=keys.map
 export const prefs=()=>readPreferences('map')
 const stable=n=>n.h?.host||n.adapter
-export function save(g,muted,pin,stars=[],parked=[]){
+export function save(g,muted,pin,stars=[],parked=[],unresolved){
   const nodes=Object.values(g.nodes).filter(stable)
   const state={parked:parked.filter(id=>g.nodes[id]?.h?.host),starter:Object.values(g.nodes).some(n=>n.starter),stars:stars.filter(id=>g.nodes[id]?.h?.host),partial:nodes.filter(n=>n.dir&&!n.loaded&&n.kids.length).flatMap(n=>n.kids.map(k=>g.nodes[k].h?.host).filter(Boolean)),
     skipped:nodes.filter(n=>n.skipLevel).map(n=>n.id),
     limits:Object.fromEntries(nodes.filter(n=>n.limit).map(n=>[n.id,n.limit])),open:nodes.filter(n=>n.open).map(n=>n.id),hidden:nodes.filter(n=>n.hidden).map(n=>n.id),
     order:Object.fromEntries([...nodes.map(n=>[n.id,n.kids]),...Object.entries(g.roots)].map(([id,kids])=>[id,kids.filter(k=>stable(g.nodes[k]))]).filter(([,kids])=>kids.length)),
     sources:g.roots.D.map(id=>g.nodes[id].h?.host).filter(Boolean),muted,pin:pin&&g.nodes[pin]?.h?.host?pin:''}
+  if(unresolved)preserveMissing(state,unresolved,g.nodes)
   try{localStorage.setItem(key,JSON.stringify(state));return true}catch{return false}
 }
 export const empty=()=>{

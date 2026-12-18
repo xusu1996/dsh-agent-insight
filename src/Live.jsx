@@ -2,7 +2,7 @@ import {IconPuzzle} from '@tabler/icons-react'
 import {PluginWires,PluginLinks} from './PluginFlow.jsx'
 import {withSources,summaryFor,pluginPlan,outcome,describeCall} from './pluginActivity.js'
 import {useActivity,Partners,Stream,StudyBar} from './Cooperation.jsx'
-import {keys,readPreferences} from './preferences.js'
+import {keys,readPreferences,unresolvedLayout} from './preferences.js'
 import {Choice} from './Choice.jsx'
 import {lesson} from './lesson'
 import {Architecture,ModuleList} from './Insight.jsx'
@@ -131,6 +131,7 @@ export function Live(){
   const [note,setNote]=useState('')
   const rootKey=JSON.stringify(feed.roots||[])
   const sys=useMemo(()=>feed.roots?system(feed.roots):null,[rootKey])
+  const unresolved=useRef(null)
   const reasons=useMemo(()=>sys?recommendations(sys):{},[sys])
   useEffect(()=>{
     if(!sys)return
@@ -138,15 +139,16 @@ export function Live(){
     const prev=prefs()
     sys.seed(prev).then(({g,errors})=>{
       if(stop)return
+      unresolved.current=unresolvedLayout(prev,g.nodes,errors)
       setG(g);mark((prev.stars||[]).filter(id=>g.nodes[id]&&!blocked(g,[id])))
       setParked((prev.parked||[]).filter(id=>g.nodes[id]))
       loaded(true)
-      if(errors)tell('部分目录不可用，未展开。')
+      if(errors||unresolved.current)tell('部分目录不可用，已保留原有设置。')
     }).catch(()=>{if(!stop)tell('目录初始化失败，请刷新重试。')})
     sys.browsers().then(rows=>{if(!stop)setApps(rows)}).catch(()=>{})
     return()=>{stop=true}
   },[sys])
-  useEffect(()=>{if(ready&&!save(base,muted,pin,stars,parked))tell('此窗口无法保存布局')},[ready,base,muted,pin,stars,parked])
+  useEffect(()=>{if(ready&&!save(base,muted,pin,stars,parked,unresolved.current))tell('此窗口无法保存布局')},[ready,base,muted,pin,stars,parked])
   const protectedSet=useMemo(()=>protectedIds(base,stars),[base,stars])
   const day=new Date(feed.now||Date.now()).toDateString()
   useEffect(()=>{

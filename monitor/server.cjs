@@ -156,7 +156,7 @@ function buildServer({port=17326,projectPath=project,ipc=true,socketDir,embedded
   }
   const installed=rows=>(rows||[]).filter(r=>r.installed).map(r=>r.name)
   function receive(msg){
-            if(msg?.kind==='hello'){activity=null;bridge={pid:msg.pid};notice({type:'host/on'})}
+            if(msg?.kind==='hello'){activity=null;bridge={pid:msg.pid,...(embedded?{salt:msg.salt}:{})};notice({type:'host/on'})}
             else if(embedded&&viewerUntil&&bridge&&msg?.kind==='activity'){
               if(Array.isArray(msg.shell)&&Array.isArray(msg.children)){
                 activity=msg

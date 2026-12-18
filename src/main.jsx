@@ -3,7 +3,8 @@ import {createRoot} from 'react-dom/client'
 import {Live} from './Live.jsx'
 import './free.css'
 import './styles.css'
-createRoot(document.getElementById('root')).render(<Live/>)
+import {SideView} from './SideView.jsx'
+createRoot(document.getElementById('root')).render(location.hash==='#rail'?<SideView/>:<Live/>)
 import './insight.css'
 
 import './explorer.css'

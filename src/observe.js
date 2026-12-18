@@ -1,5 +1,6 @@
 import {useState,useEffect,useRef} from 'react'
 import {visibleCalls} from './pluginActivity.js'
+import {sinceVisit} from './activity.js'
 import {clean} from './observations.js'
 
 export async function observe(q){
@@ -9,14 +10,14 @@ export async function observe(q){
  if(result.error)throw Error(result.error)
  return result
 }
-export function useFeed(){
+export function useFeed(initialScope=''){
  const [data,set]=useState({rows:[],status:'正在连接',online:false,inventory:null})
- const [scope,filter]=useState('')
+ const [scope,filter]=useState(initialScope)
  const [signal,flash]=useState(null)
  const watch=useRef(scope)
  watch.current=scope
  useEffect(()=>{
-  let stop=false,timer,rev=-1,inventory,boot,highest=0,last=0,queue=[],expire=0,bufferMiss=false,seenScope='',after=Date.now()
+  let stop=false,timer,rev=-1,inventory,boot,highest=0,last=0,queue=[],expire=0,bufferMiss=false,seenScope=watch.current,after=Date.now()
   const clear=()=>{queue=[];clearTimeout(expire);expire=0;flash(null)}
   function pulse(){
     if(stop)return
@@ -32,7 +33,7 @@ export function useFeed(){
     if(stop)return
     if(boot!==r.boot){
      clear();inventory=null;rev=-1;highest=0;last=0;bufferMiss=false
-     if(boot!=null){filter('');after=Date.now()}
+     if(boot!=null)after=Date.now()
      boot=r.boot
     }
     if('inventory' in r){inventory=r.inventory;rev=r.rev}
@@ -54,17 +55,17 @@ export function useFeed(){
     }
     highest=Math.max(highest,r.events[0]?.key||0)
     last=Date.now()
-    set({online,boot,plugins:online?visibleCalls(r.activity,watch.current,after):[],activity:online?r.activity:null,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
+    set({online,boot,salt:r.bridge?.salt,observedScope:watch.current,plugins:online?visibleCalls(r.activity,watch.current,after):[],activity:online?sinceVisit(r.activity,after):null,kernel:r.kernel||(r.version&&r.version===window.agentInsightBuild?.version?window.agentInsightBuild.kernel:null),status:online?'Host 已连接':'等待桌面 Host',rows,inventory,pid:r.bridge?.pid,rev,roots:r.roots,version:r.version,now:last,gap:bufferMiss||!!gap})
    }catch{
     if(stop)return
-    clear();last=0;after=Date.now();rev=-1;highest=0;inventory=null;filter('')
+    clear();last=0;after=Date.now();rev=-1;highest=0;inventory=null
     set({online:false,rows:[],status:'连接中断，正在重连'})
    }
    if(!stop)timer=setTimeout(poll,document.hidden?1300:420)
   }
   function hide(){
     clear();last=0;after=Date.now()
-    set(prev=>({...prev,plugins:[]}))
+    set(prev=>({...prev,plugins:[],activity:null}))
   }
   document.addEventListener('visibilitychange',hide)
   poll()
@@ -72,5 +73,6 @@ export function useFeed(){
  },[])
  const scoped=(data.online?data.rows:[]).filter(e=>!scope||e.session===scope)
  const event=signal&&signal.scope===scope&&data.online?scoped.find(e=>e.key===signal.key):null
- return {...data,scope,filter,signal:event?signal:null,event:event||scoped.at(-1),latest:scoped.at(-1)}
+ const matched=data.observedScope===scope
+ return {...data,scope,filter,activity:matched?data.activity:null,plugins:matched?data.plugins:[],signal:event?signal:null,event:event||scoped.at(-1),latest:scoped.at(-1)}
 }

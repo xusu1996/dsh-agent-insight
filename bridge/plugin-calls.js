@@ -32,7 +32,7 @@ export function pluginSource(receiver,ctx,installed){
 }
 
 const outcomes=new Map([['stop','return'],['tool-calls','return'],['aborted','aborted'],['error','failed'],['max-tokens','limited']])
-export function pluginCalls(ctx,alias,enabled,note,clock=Date.now){
+export function pluginCalls(ctx,alias,enabled,note,clock=Date.now,sessionKey=alias){
   let installed=new Set(),epoch=0,seq=0
   const calls=new Map()
   function clear(){epoch++;calls.clear()}
@@ -63,7 +63,7 @@ export function pluginCalls(ctx,alias,enabled,note,clock=Date.now){
       if(!enabled()||!printable(options?.model)||!printable(options.provider))return
       const plugin=pluginSource(receiver,ctx,installed)
       if(!plugin)return
-      const meta={plugin,provider:options.provider,model:options.model,session:alias(options.sessionId)}
+      const meta={plugin,provider:options.provider,model:options.model,session:sessionKey(options.sessionId)}
       const signal=options.signal,scope=epoch
       function begin(){
         if(scope!==epoch||!enabled())return

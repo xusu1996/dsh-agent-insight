@@ -34,3 +34,32 @@ export function readPreferences(kind, storage) {
     return kind === 'view' ? null : {}
   }
 }
+
+// Only keep entries absent from the initial, incomplete load. Explicit
+// removals of items that did load must remain removable.
+export function preserveMissing(state,{saved,missing},nodes){
+  const merge=(current,old,asId=v=>v)=>{
+    const out=[...current]
+    for(const [i,v] of (old||[]).entries()){
+      const id=asId(v)
+      if(missing.has(id)&&!nodes[id]&&!out.includes(v))out.splice(i,0,v)
+    }
+    return out
+  }
+  for(const k of ['sources','partial'])state[k]=merge(state[k],saved[k],v=>'host:'+v)
+  for(const k of ['stars','parked','hidden','skipped','open'])state[k]=merge(state[k],saved[k])
+  for(const [k,list] of Object.entries(saved.order||{})){
+    const merged=merge(state.order[k]||[],list)
+    if(merged.length)state.order[k]=merged
+  }
+  for(const [k,v] of Object.entries(saved.limits||{}))if(missing.has(k))state.limits[k]=v
+  if(!state.pin&&missing.has(saved.pin))state.pin=saved.pin
+  return state
+}
+export function unresolvedLayout(saved,nodes,errors){
+  const ids=[...(saved.sources||[]).map(p=>'host:'+p),...(saved.stars||[]),...(saved.parked||[])]
+  if(errors)ids.push(...(saved.partial||[]).map(p=>'host:'+p),...(saved.open||[]),...(saved.hidden||[]),
+    ...(saved.skipped||[]),...Object.values(saved.order||{}).flat(),saved.pin)
+  const missing=new Set(ids.filter(id=>id?.startsWith('host:')&&!nodes[id]))
+  return missing.size?{saved,missing}:null
+}

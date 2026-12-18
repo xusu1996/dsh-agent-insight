@@ -7,6 +7,13 @@ const destination={
 const route=t=>({id:destination[t][0],service:destination[t][1]})
 const running=r=>!r.ended
 const status=(r,now)=>!r.ended?'work':!r.ok?'failed':now-r.ended<1550?'return':'done'
+// Terminal rows can outlive the view. Keep live work, never replay a
+// completion observed before mount, resume or a change in observation scope.
+export function sinceVisit(snapshot,after){
+ if(!snapshot)return null
+ const current=row=>!row.ended||row.ended>=after
+ return {...snapshot,shell:(snapshot.shell||[]).filter(current),children:(snapshot.children||[]).filter(current)}
+}
 export function family(snapshot,scope,latest){
  if(!snapshot)return null
  const {children,shell,time}=snapshot

@@ -5,7 +5,7 @@ import {trackActivity} from './activity.js'
 import local from '../monitor/local.cjs'
 import { connect } from 'node:net'
 import { lstatSync } from 'node:fs'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 
 export const name = 'agent-insight-observer'
 export const inject = ['loader']
@@ -62,6 +62,10 @@ function webHost(data){
 }
 export function observe(ctx, sink, active, track=false) {
   const hashKey=randomBytes(24)
+  // Only a session pseudonym must be reproducible in the desktop renderer.
+  // The per-process public salt is separate from the private call/run key.
+  const salt=randomBytes(24).toString('hex')
+  const sessionKey=id=>id?createHash('sha256').update('insight:'+salt+':'+id).digest('hex').slice(0,16):undefined
   const alias=x=>x ? createHmac('sha256',hashKey).update(String(x)).digest('hex').slice(0,10):undefined
   // A missing observer, a full pipe or an observer failure must not abort an operation.
   const note=build=>{ try{if(active())sink({kind:'event',time:Date.now(),...build()})}catch{} }
@@ -69,7 +73,7 @@ export function observe(ctx, sink, active, track=false) {
     if(!accepted.has(e?.type))return
     note(()=>{
       const d=e.data||{}
-      return {type:e.type,session:alias(session.id),seq:number(e.seq),turn:number(d.turn),step:number(d.step),
+      return {type:e.type,session:sessionKey(session.id),seq:number(e.seq),turn:number(d.turn),step:number(d.step),
         domain:e.type==='tool/call'?webHost(d):undefined,
         tool:e.type==='tool/call'?label(d.name):undefined,
         call:alias(d.callId??d.message?.toolCallId),
@@ -78,11 +82,11 @@ export function observe(ctx, sink, active, track=false) {
     })
   })
   ctx.on('fs/observed',(target,state,exec)=>note(()=>({
-    type:'fs/observed',session:alias(exec?.agent?.session?.id),call:alias(exec?.callId),
+    type:'fs/observed',session:sessionKey(exec?.agent?.session?.id),call:alias(exec?.callId),
     tool:label(exec?.name),path:local.protectedDir(target.displayPath)?'私人会话目录':String(target.displayPath||'').slice(0,4096),
     exists:state.kind==='present',otherHost:!!exec?.host
   })))
-  const calls=track?pluginCalls(ctx,alias,active,note):null
+  const calls=track?pluginCalls(ctx,alias,active,note,Date.now,sessionKey):null
   ctx.on('llm/stream',function(options,next){
     const req=calls?.request(this,options)
     if(req){
@@ -98,15 +102,15 @@ export function observe(ctx, sink, active, track=false) {
         roles[m.role]=(roles[m.role]||0)+1
         if(m.role==='tool')results.push(alias(m.toolCallId))
       }
-      return {type:'llm/stream',session:alias(options.sessionId),provider:label(options.provider),
+      return {type:'llm/stream',session:sessionKey(options.sessionId),provider:label(options.provider),
         model:label(options.model),roles,results:results.slice(-64),tools:options.tools?.length||0}
     })
     return next()
   })
   if(track){
-    const activity=trackActivity(ctx,alias,active)
+    const activity=trackActivity(ctx,alias,active,Date.now,sessionKey)
     return {
-      extensions:calls.extensions,
+      salt,extensions:calls.extensions,
       clear(){calls.clear();activity.clear()},
       snapshot(){
         const state=activity.snapshot()

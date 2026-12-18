@@ -6,7 +6,7 @@ const route=name=>name==='web_search'?'web_search':
   name==='web_fetch'?'web_fetch':name?.startsWith?.('mcp__')?'mcp':
   name?.startsWith?.('cua_')||name==='computer_use'?'browser':null
 
-export function trackActivity(ctx,alias,enabled,clock=Date.now){
+export function trackActivity(ctx,alias,enabled,clock=Date.now,sessionKey=alias){
   const owners=new Map(),runs=new Map(),ends=new Map()
   function clear(){owners.clear();runs.clear();ends.clear()}
   // A missing job provider must never turn a request into a sustained line.
@@ -35,14 +35,14 @@ export function trackActivity(ctx,alias,enabled,clock=Date.now){
       watch(owner)
       if(e.type==='job/settled'&&owners.get(owner)?.has(d.jobId)){
         const ok=d.status==='completed'
-        ends.set(alias(owner),{owner:alias(owner),ended:clock(),ok})
+        ends.set(sessionKey(owner),{owner:sessionKey(owner),ended:clock(),ok})
         if(ends.size>limit)ends.delete(ends.keys().next().value)
       }
       return
     }
     if(['turn/start','turn/end','tool/call','tool/result','assistant/message','user/message'].includes(e.type))watch(owner)
     if(!runs.size)return
-    const child=runs.get(alias(owner))
+    const child=runs.get(sessionKey(owner))
     if(!child||child.ended)return
     if(e.type==='turn/end'){child.calls.clear();return}
     if(e.type==='tool/call'&&key(d?.callId)){
@@ -53,7 +53,7 @@ export function trackActivity(ctx,alias,enabled,clock=Date.now){
   })
   const start=safe(info=>{
     if(!key(info?.parentSessionId)||!key(info.id)||info.parentSessionId===info.id||!key(info.runId))return
-    const parent=alias(info.parentSessionId),id=alias(info.id),run=alias(info.runId)
+    const parent=sessionKey(info.parentSessionId),id=sessionKey(info.id),run=alias(info.runId)
     if(runs.get(id)?.run===run)return
     if(runs.size>=limit&&!runs.has(id)){
       const old=[...runs.values()].find(r=>r.ended)
@@ -67,8 +67,8 @@ export function trackActivity(ctx,alias,enabled,clock=Date.now){
     watch(info.parentSessionId)
   })
   const end=safe(info=>{
-    const r=runs.get(alias(info?.id))
-    if(!r||r.ended||r.run!==alias(info.runId)||r.parent!==alias(info.parentSessionId))return
+    const r=runs.get(sessionKey(info?.id))
+    if(!r||r.ended||r.run!==alias(info.runId)||r.parent!==sessionKey(info.parentSessionId))return
     r.calls.clear()
     r.ended=clock()
     r.ok=info.stopReason==='completed'
@@ -87,7 +87,7 @@ export function trackActivity(ctx,alias,enabled,clock=Date.now){
       try{
         const rows=registry?.list(raw)
         if(!Array.isArray(rows)){owners.delete(raw);continue}
-        const pending=new Set(),owner=alias(raw)
+        const pending=new Set(),owner=sessionKey(raw)
         for(const job of rows){
           if(job.owner!==raw||job.kind!=='bash'||!key(job.id)||job.status!=='running')continue
           if(pending.size<limit)pending.add(job.id)

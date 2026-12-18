@@ -2,6 +2,24 @@ import {useEffect,useState} from 'react'
 const desktop='dsh-app://app'
 const fromApp=e=>window.parent!==window&&e.source===window.parent&&e.origin===desktop
 
+export function useBinding(salt){
+  const [binding,set]=useState(null)
+  useEffect(()=>{
+    if(!salt||window.parent===window)return
+    const request=()=>window.parent.postMessage({type:'agent-insight:bind',salt},desktop)
+    const receive=e=>{
+      if(!fromApp(e))return
+      if(e.data==='agent-insight:ping'){queueMicrotask(request);return}
+      if(e.data?.type!=='agent-insight:scope'||e.data.salt!==salt)return
+      set({salt,scope:/^[0-9a-f]{16}$/.test(e.data.scope)?e.data.scope:null})
+    }
+    window.addEventListener('message',receive)
+    request()
+    return ()=>window.removeEventListener('message',receive)
+  },[salt])
+  return salt&&binding?.salt===salt?binding.scope:undefined
+}
+export const openFull=()=>window.parent.postMessage('agent-insight:full',desktop)
 export function useDesktop(){
   const [state,set]=useState(null)
   useEffect(()=>{
