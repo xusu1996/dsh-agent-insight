@@ -30,8 +30,15 @@ export function resources(ctx){
     if(model?.model)items.selected={provider:label(model.provider),model:label(model.model)}
   }catch{}
   try{
-    const rows=ctx.get('workspaceRegistry')?.list()
-    if(Array.isArray(rows))items.workspaces=rows.map(w=>w.path).filter(p=>typeof p==='string'&&p.startsWith('/')&&!local.protectedDir(p)).slice(0,100)
+    const registry=ctx.get('workspaceRegistry')
+    const rows=registry?.list()
+    if(Array.isArray(rows))items.workspaces=rows.map(w=>{
+      try{
+        if(typeof w?.path==='string')return w.path
+        const id=w?.defaultEnvironmentId
+        return typeof id==='string'?registry.environments?.mainDirectory?.(id):undefined
+      }catch{}
+    }).filter(p=>typeof p==='string'&&p.startsWith('/')&&!local.protectedDir(p)).slice(0,100)
   }catch{}
   return items
 }

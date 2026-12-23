@@ -9,7 +9,7 @@ const window={__ModuleLoader__:{load:d=>definition=d},addEventListener:(_,f)=>li
 }}}}
 vm.runInNewContext(fs.readFileSync(file,'utf8'),{window,location:{protocol:'dsh-app:',hostname:'app'},URL,Blob,ArrayBuffer,Uint8Array,setTimeout,clearTimeout,setInterval,clearInterval})
 const ctx={slots:{inject:(_,f)=>f(),register:(s,f)=>slots[s.name]=f},get:id=>{
- if(id==='modelDirectories')return {catalog:{store:{getSnapshot:()=>({status:'ready',value:{default:{provider:'google',model:'gemini-test',name:'PRIVATE'},groups:[{id:'google',name:'Google',description:'PRIVATE',models:[{name:'Gemini',id:'gemini-test',secret:'PRIVATE'}]}],failures:[{id:'bad',name:'Bad',message:'PRIVATE'}]}})}}}
+ if(id==='modelDirectories')return {catalogState:{getSnapshot:()=>({status:'ready',value:{default:{provider:'google',model:'gemini-test',name:'PRIVATE'},groups:[{id:'google',name:'Google',description:'PRIVATE',models:[{name:'Gemini',id:'gemini-test',secret:'PRIVATE'}]}],failures:[{id:'bad',name:'Bad',message:'PRIVATE'}]}})}}
  if(id==='remote')return {llm:{listProviders:async()=>({ok:true,value:[{id:'google',name:'Google',extra:'PRIVATE'}]})}}
  throw Error('out of scope')
 }}

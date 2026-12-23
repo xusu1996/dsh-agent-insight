@@ -20,6 +20,24 @@ test('private roots, mixed case, parent segments, workspaces and file notices',(
   }
   assert.deepEqual(events.map(e=>e.path),blocked.map(()=>'私人会话目录'))
 })
+test('workspace directories come from the default environment when path is absent',()=>{
+  const registry={
+    list:()=>[
+      {defaultEnvironmentId:'env-main'},
+      {defaultEnvironmentId:'env-private'},
+      {defaultEnvironmentId:'env-relative'},
+      {defaultEnvironmentId:'env-unknown'},
+    ],
+    environments:{mainDirectory:id=>{
+      if(id==='env-main')return '/fixture/work'
+      if(id==='env-private')return '/a/.dsh/sessions/entry'
+      if(id==='env-relative')return 'relative'
+      throw Error('missing environment')
+    }},
+  }
+  const ctx={get:key=>key==='workspaceRegistry'?registry:null}
+  assert.deepEqual(resources(ctx).workspaces,['/fixture/work'])
+})
 test('ordinary folders still work, symlinks and descendants cannot be expanded',()=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'insight-unit-'))
   try{

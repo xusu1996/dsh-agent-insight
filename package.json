@@ -1,6 +1,6 @@
 {
   "name": "dsh-agent-insight",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "type": "module",
   "description": "智能体洞察 · 文件、工具和模型请求的实时关系",
   "exports": {
@@ -32,7 +32,7 @@
     "docs/lesson.png"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-alpha.1"
   },
   "dsh": {
     "bundle": {

@@ -19,7 +19,8 @@ window.__ModuleLoader__.load({
     // projection, settings, credential, discovery or remote catalog request.
     function snapshot(ctx){
       try{
-        const state=ctx.get('modelDirectories')?.catalog?.store?.getSnapshot()
+        const directory=ctx.get('modelDirectories')
+        const state=directory?.catalogState?.getSnapshot?.()??directory?.catalog?.store?.getSnapshot()
         const c=state?.status==='ready'?state.value:null
         if(!Array.isArray(c?.groups))return null
         return {groups:c.groups.map(p=>({...identity(p),models:p.models.map(identity)})),

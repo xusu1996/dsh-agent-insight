@@ -5,9 +5,9 @@ import {byId,nodes,requires,consumers,trace,simulate,pstate,compare,latest,appli
 const active=c=>({module:c.full,phase:'active',enabled:true,id:c.key})
 const standard={id:'standard',rows:[active(byId.webTools)]},minimal={id:'minimal',rows:[]}
 const state={version:audited,plugins:nodes.map(c=>c.key==='webTools'?{module:c.full,phase:'',enabled:false}:active(c)),presets:[standard,minimal]}
-test('The architecture audit includes the current 0.3.0-rc.4 runtime',()=>{
- assert.equal(audited,'0.3.0-rc.4')
- for(const version of ['0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4'])assert.equal(isAudited(version),true)
+test('The architecture audit includes the current 0.4.0-alpha.1 runtime',()=>{
+ assert.equal(audited,'0.4.0-alpha.1')
+ for(const version of ['0.3.0-rc.2','0.3.0-rc.3','0.3.0-rc.4','0.4.0-alpha.1'])assert.equal(isAudited(version),true)
  for(const version of ['0.3.0-rc.5','0.4.0','—',undefined])assert.equal(isAudited(version),false)
 })
 test('The loop requires seven services, resume uses persistence on demand',()=>{

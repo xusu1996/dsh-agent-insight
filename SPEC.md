@@ -4,11 +4,11 @@
 
 - 标题旁标识观察页所属插件版本，芯片标识 Harness 版本。文件和目录的显隐仅写入客户端布局，不更改磁盘文件、权限和 Host 记录。
 - 进入即观察。四向排布结构以应用为中心。目录关系来自本机逐层查询或用户授予的目录句柄。排序只调整同组位置，不能改变父目录。实机流动、隔离实读与模拟示例分开呈现。编辑显示只调整画布，不安装或启用服务。
-- 观察器在 Host 内读取 mcpManager.list() 的服务名、状态，llm.listProviders() 的提供方标识和名称，agentDefaultModel.currentSelection() 的默认选择与 workspaceRegistry.list() 的路径。各项可独立缺失。没有主动探测、获取凭据或请求远端模型清单。旧 Host 的装载记录仅作为装载依据。
+- 观察器在 Host 内读取 mcpManager.list() 的服务名、状态，llm.listProviders() 的提供方标识和名称，agentDefaultModel.currentSelection() 的默认选择与 workspaceRegistry.list() 各项的目录。目录从默认环境的 environments.mainDirectory(defaultEnvironmentId) 取得；旧 Host 的工作区记录仍读取其 path。各项可独立缺失。没有主动探测、获取凭据或请求远端模型清单。旧 Host 的装载记录仅作为装载依据。
 - 观察子进程读取固定的 desktop/package.json，仅取 dependencies 与 dsh.profile.bundles 的交集，核对 node_modules 下的同名入口。只给页面返回 name、installed、local。链接按目录项处理，不展开链接目标。插件是否已激活仍以 Host 清单为准。文件不可读时清单显示未取得。
-- 依赖表仅覆盖本机已核对的 Harness v0.3.0-rc.2、v0.3.0-rc.3 与 v0.3.0-rc.4 的智能体运行循环和部分相关服务，共 17 个模块。只对应用包内已核对的位置显示蓝色提示。依赖声明、已激活登记和实际事件各自独立。缺失影响有适用条件，不验证卸载结果。
+- 依赖表仅覆盖本机已核对的 Harness v0.3.0-rc.2、v0.3.0-rc.3、v0.3.0-rc.4 与 v0.4.0-alpha.1 的智能体运行循环和部分相关服务，共 17 个模块。只对应用包内已核对的位置显示蓝色提示。依赖声明、已激活登记和实际事件各自独立。缺失影响有适用条件，不验证卸载结果。
 - 运行概览、依赖关系、缺少它会怎样和预设对比共用本机清单。画布显隐不影响判定。「一轮对话」仅在运行演示里说明各模块职责。
-- 桌面客户端只读取已加载的全局模型选择器快照 modelDirectories.catalog.store.getSnapshot()。这是 Harness 桌面端的内部接口，缺失时只保留可证实的默认型号与请求记录。ctx.get('remote')?.llm?.listProviders() 只向本机 Host 查询提供方登记。传递的字段限于提供方和型号的标识、名称、默认选择及失败提供方标识与名称。独立浏览器页没有桌面选择器。
+- 桌面客户端只读取已加载的全局模型选择器快照 modelDirectories.catalogState.getSnapshot()（旧 Host 回退到 modelDirectories.catalog.store.getSnapshot()）。这是 Harness 桌面端的内部接口，缺失时只保留可证实的默认型号与请求记录。ctx.get('remote')?.llm?.listProviders() 只向本机 Host 查询提供方登记。传递的字段限于提供方和型号的标识、名称、默认选择及失败提供方标识与名称。独立浏览器页没有桌面选择器。
 - dsh-app://app 与 http://127.0.0.1:17326 之间校验发送窗口和来源。保存时只接受来自当前内嵌页、带 PNG 签名且不大于 64 MiB 的二进制数据，调用桌面另存为。只回传序号和状态，不回传保存路径。
 - web_fetch 仅保留 HTTP 或 HTTPS 主机名。浏览器按应用目录条目辨认。网页请求和一般桌面操作不指向某一浏览器。没有访问浏览历史。
 
